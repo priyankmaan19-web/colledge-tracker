@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CampusHub — College Student Companion</title>
+  <link rel="stylesheet" href="styles.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="app">
+    <!-- Sidebar Navigation -->
+    <nav class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="logo">
+          <span class="logo-icon">🎓</span>
+          <span class="logo-text">CampusHub</span>
+        </div>
+        <button class="menu-toggle" id="menu-toggle" aria-label="Toggle menu">☰</button>
+      </div>
+      <ul class="nav-links">
+        <li class="nav-item active" data-page="dashboard">
+          <span class="nav-icon">📊</span><span class="nav-label">Dashboard</span>
+        </li>
+        <li class="nav-item" data-page="attendance">
+          <span class="nav-icon">📋</span><span class="nav-label">Attendance</span>
+        </li>
+        <li class="nav-item" data-page="timetable">
+          <span class="nav-icon">🗓️</span><span class="nav-label">Timetable</span>
+        </li>
+        <li class="nav-item" data-page="sgpa">
+          <span class="nav-icon">🎓</span><span class="nav-label">SGPA Calculator</span>
+        </li>
+        <li class="nav-item" data-page="expenses">
+          <span class="nav-icon">💰</span><span class="nav-label">Expenses</span>
+        </li>
+        <li class="nav-item" data-page="notes">
+          <span class="nav-icon">📝</span><span class="nav-label">Notes & Tasks</span>
+        </li>
+        <li class="nav-item" data-page="proxy">
+          <span class="nav-icon">🤝</span><span class="nav-label">Proxy Hub</span>
+        </li>
+        <li class="nav-item" data-page="eatout">
+          <span class="nav-icon">🍕</span><span class="nav-label">Eating Out</span>
+        </li>
+        <li class="nav-item" data-page="social">
+          <span class="nav-icon">🌐</span><span class="nav-label">Social</span>
+        </li>
+      </ul>
+      <div class="sidebar-footer">
+        <div class="profile-mini" id="profile-mini" title="Edit Profile">
+          <div class="profile-avatar" id="profile-avatar">👤</div>
+          <div class="profile-meta">
+            <span class="profile-name" id="profile-mini-name">Set Profile</span>
+            <span class="profile-branch" id="profile-mini-sub">B.Tech • Setup</span>
+          </div>
+          <span class="profile-edit-icon">✏️</span>
+        </div>
+        <button class="theme-btn" id="theme-toggle" aria-label="Toggle theme">
+          <span id="theme-icon">🌙</span>
+          <span class="nav-label" id="theme-label">Dark Mode</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="content" id="content">
+      <!-- ============ DASHBOARD ============ -->
+      <div class="page active" id="page-dashboard">
+        <div class="page-header">
+          <h1>Dashboard</h1>
+          <p class="page-subtitle" id="greeting">Welcome back! Here's your overview.</p>
+        </div>
+        <div class="dashboard-grid">
+          <div class="summary-card card-attendance">
+            <div class="card-icon">📋</div>
+            <div class="card-info">
+              <h3>Overall Attendance</h3>
+              <p class="card-value" id="dash-attendance">--</p>
+              <p class="card-detail" id="dash-attendance-detail">No subjects added</p>
+            </div>
+          </div>
+          <div class="summary-card card-sgpa">
+            <div class="card-icon">🎓</div>
+            <div class="card-info">
+              <h3>Latest SGPA</h3>
+              <p class="card-value" id="dash-sgpa">--</p>
+              <p class="card-detail" id="dash-cgpa-detail">CGPA: --</p>
+            </div>
+          </div>
+          <div class="summary-card card-expenses">
+            <div class="card-icon">💰</div>
+            <div class="card-info">
+              <h3>This Month</h3>
+              <p class="card-value" id="dash-balance">₹0</p>
+              <p class="card-detail" id="dash-expense-detail">No transactions</p>
+            </div>
+          </div>
+          <div class="summary-card card-tasks">
+            <div class="card-icon">✅</div>
+            <div class="card-info">
+              <h3>Pending Tasks</h3>
+              <p class="card-value" id="dash-tasks">0</p>
+              <p class="card-detail" id="dash-tasks-detail">All caught up!</p>
+            </div>
+          </div>
+        </div>
+        <div class="dashboard-bottom">
+          <div class="dash-section">
+            <h3>📅 Today's Classes</h3>
+            <div id="dash-today-classes" class="dash-list">
+              <p class="empty-state">No classes scheduled for today</p>
+            </div>
+          </div>
+          <div class="dash-section">
+            <h3>⚠️ Attendance Alerts</h3>
+            <div id="dash-attendance-alerts" class="dash-list">
+              <p class="empty-state">All subjects are above 75%</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ ATTENDANCE ============ -->
+      <div class="page" id="page-attendance">
+        <div class="page-header">
+          <h1>Attendance Tracker</h1>
+          <button class="btn btn-primary" id="add-subject-btn">+ Add Subject</button>
+        </div>
+        <div class="attendance-stats" id="attendance-overview">
+          <div class="stat-item">
+            <span class="stat-label">Total Subjects</span>
+            <span class="stat-value" id="total-subjects">0</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Overall Attendance</span>
+            <span class="stat-value" id="overall-attendance">0%</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Total Classes</span>
+            <span class="stat-value" id="total-classes">0</span>
+          </div>
+        </div>
+        <div class="subjects-container" id="subjects-list">
+          <div class="empty-state-large">
+            <span class="empty-icon">📚</span>
+            <p>No subjects added yet</p>
+            <p class="empty-hint">Click "Add Subject" to get started</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ TIMETABLE ============ -->
+      <div class="page" id="page-timetable">
+        <div class="page-header">
+          <h1>Timetable</h1>
+          <div class="header-actions">
+            <button class="btn btn-secondary" id="upload-timetable-btn">📷 Upload Photo</button>
+            <button class="btn btn-primary" id="add-timetable-btn">+ Add Class</button>
+          </div>
+        </div>
+        <div class="timetable-wrapper">
+          <div class="timetable-grid" id="timetable-grid">
+            <!-- Generated by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ SGPA CALCULATOR ============ -->
+      <div class="page" id="page-sgpa">
+        <div class="page-header">
+          <h1>SGPA / CGPA Calculator</h1>
+          <button class="btn btn-primary" id="add-semester-btn">+ Add Semester</button>
+        </div>
+        <div class="sgpa-results-bar">
+          <div class="sgpa-result-card">
+            <span class="result-label">Current SGPA</span>
+            <span class="result-value" id="sgpa-result">--</span>
+          </div>
+          <div class="sgpa-result-card highlight">
+            <span class="result-label">Overall CGPA</span>
+            <span class="result-value" id="cgpa-result">--</span>
+          </div>
+          <div class="sgpa-result-card">
+            <span class="result-label">Total Credits</span>
+            <span class="result-value" id="total-credits-result">--</span>
+          </div>
+        </div>
+        <div class="semesters-container" id="semesters-container">
+          <div class="empty-state-large">
+            <span class="empty-icon">📐</span>
+            <p>No semesters added yet</p>
+            <p class="empty-hint">Click "Add Semester" to calculate your SGPA</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ EXPENSES ============ -->
+      <div class="page" id="page-expenses">
+        <div class="page-header">
+          <h1>Expense Manager</h1>
+          <button class="btn btn-primary" id="add-expense-btn">+ Add Transaction</button>
+        </div>
+        <div class="expense-overview">
+          <div class="expense-card income-card">
+            <span class="expense-card-label">Income</span>
+            <span class="expense-card-value" id="total-income">₹0</span>
+          </div>
+          <div class="expense-card expense-card-main">
+            <span class="expense-card-label">Expenses</span>
+            <span class="expense-card-value" id="total-expense">₹0</span>
+          </div>
+          <div class="expense-card balance-card">
+            <span class="expense-card-label">Balance</span>
+            <span class="expense-card-value" id="net-balance">₹0</span>
+          </div>
+        </div>
+        <div class="expense-content">
+          <div class="expense-chart-section">
+            <h3>Category Breakdown</h3>
+            <div id="expense-chart" class="chart-container">
+              <p class="empty-state">No expenses to show</p>
+            </div>
+          </div>
+          <div class="expense-list-section">
+            <div class="expense-list-header">
+              <h3>Transactions</h3>
+              <select id="expense-month-filter" class="filter-select">
+                <option value="all">All Time</option>
+              </select>
+            </div>
+            <div id="transactions-list" class="transactions-list">
+              <p class="empty-state">No transactions yet</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ NOTES & TASKS ============ -->
+      <div class="page" id="page-notes">
+        <div class="page-header">
+          <h1>Notes & Tasks</h1>
+          <div class="header-actions">
+            <button class="btn btn-secondary" id="add-note-btn">+ Note</button>
+            <button class="btn btn-primary" id="add-task-btn">+ Task</button>
+          </div>
+        </div>
+        <div class="notes-tasks-layout">
+          <div class="tasks-section">
+            <div class="section-header">
+              <h3>📌 Tasks</h3>
+              <div class="task-filters">
+                <button class="filter-btn active" data-filter="all">All</button>
+                <button class="filter-btn" data-filter="pending">Pending</button>
+                <button class="filter-btn" data-filter="completed">Done</button>
+              </div>
+            </div>
+            <div id="tasks-container" class="tasks-list">
+              <p class="empty-state">No tasks yet</p>
+            </div>
+          </div>
+          <div class="notes-section">
+            <h3>📒 Notes</h3>
+            <div id="notes-container" class="notes-grid">
+              <p class="empty-state">No notes yet</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- ============ PROXY HUB ============ -->
+      <div class="page" id="page-proxy">
+        <div class="page-header">
+          <div>
+            <h1>Proxy Attendance Hub</h1>
+            <p class="page-subtitle">Add friends via referral & track proxy attendance favors</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-secondary" id="add-friend-btn">+ Add Friend (Referral)</button>
+            <button class="btn btn-primary" id="add-proxy-btn">+ Log Proxy</button>
+          </div>
+        </div>
+
+        <div class="referral-banner">
+          <div class="referral-info">
+            <span class="stat-label">Your Referral Code</span>
+            <div class="referral-code-row">
+              <strong id="my-referral-code">CH-USER-0000</strong>
+              <button class="btn btn-secondary btn-sm" id="copy-referral-btn">📋 Copy Invite</button>
+            </div>
+          </div>
+          <div class="referral-stats">
+            <div class="stat-item">
+              <span class="stat-label">Friends Added</span>
+              <span class="stat-value" id="proxy-friends-count">0</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Proxies Marked</span>
+              <span class="stat-value" id="proxy-total-count">0</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="proxy-layout">
+          <div class="dash-section">
+            <h3>👥 Friends (Via Referral)</h3>
+            <div id="friends-list" class="dash-list" style="max-height: 360px;">
+              <p class="empty-state">No friends added yet. Share or enter a referral code!</p>
+            </div>
+          </div>
+          <div class="dash-section">
+            <div class="section-header" style="margin-bottom:12px;">
+              <h3>🤝 Proxy Log</h3>
+              <div class="task-filters">
+                <button class="filter-btn proxy-filter active" data-pfilter="all">All</button>
+                <button class="filter-btn proxy-filter" data-pfilter="for_friend">For Friends</button>
+                <button class="filter-btn proxy-filter" data-pfilter="for_me">For Me</button>
+              </div>
+            </div>
+            <div id="proxy-log-list" class="dash-list" style="max-height: 360px;">
+              <p class="empty-state">No proxy attendance logged yet</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ EATING OUT & EXPENSE SPLIT ============ -->
+      <div class="page" id="page-eatout">
+        <div class="page-header">
+          <div>
+            <h1>Eating Out & Split</h1>
+            <p class="page-subtitle">Create food groups, invite friends & split bills equally or partially</p>
+          </div>
+          <button class="btn btn-primary" id="create-eatout-group-btn">+ Create Group</button>
+        </div>
+
+        <div id="eatout-groups-container" class="eatout-groups-grid">
+          <div class="empty-state-large">
+            <span class="empty-icon">🍕</span>
+            <p>No eating out groups yet</p>
+            <p class="empty-hint">Click "Create Group" to invite friends and split bills</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ SOCIAL & FRIENDS ============ -->
+      <div class="page" id="page-social">
+        <div class="page-header">
+          <div>
+            <h1>Social & Campus Friends</h1>
+            <p class="page-subtitle">Your college circle — name, B.Tech branch, year & subsection</p>
+          </div>
+          <button class="btn btn-primary" id="social-add-friend-btn">+ Add Friend</button>
+        </div>
+
+        <div class="social-toolbar">
+          <input type="text" id="social-search" class="social-search-input" placeholder="Search by name, branch, year, or subsection...">
+          <select id="social-branch-filter" class="filter-select">
+            <option value="all">All Branches</option>
+            <option value="CSE">CSE</option>
+            <option value="IT">IT</option>
+            <option value="ECE">ECE</option>
+            <option value="EE">EE</option>
+            <option value="ME">ME</option>
+            <option value="CE">CE</option>
+            <option value="AI & ML">AI & ML</option>
+            <option value="Data Science">Data Science</option>
+            <option value="Chemical">Chemical</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+
+        <div id="social-friends-grid" class="social-friends-grid">
+          <div class="empty-state-large">
+            <span class="empty-icon">🌐</span>
+            <p>No friends added yet</p>
+            <p class="empty-hint">Click "+ Add Friend" to add classmates with their branch, year & subsection</p>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ============ MODALS ============ -->
+
+  <!-- Subject Modal -->
+  <div class="modal-overlay" id="subject-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="subject-modal-title">Add Subject</h2>
+        <button class="modal-close" data-close="subject-modal">&times;</button>
+      </div>
+      <form id="subject-form">
+        <input type="hidden" id="subject-edit-id">
+        <div class="form-group">
+          <label for="subject-name">Subject Name</label>
+          <input type="text" id="subject-name" required placeholder="e.g., Data Structures">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="subject-attended">Classes Attended</label>
+            <input type="number" id="subject-attended" min="0" value="0" required>
+          </div>
+          <div class="form-group">
+            <label for="subject-total">Total Classes</label>
+            <input type="number" id="subject-total" min="0" value="0" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="subject-color">Color</label>
+          <input type="color" id="subject-color" value="#2d6a4f">
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-secondary" data-close="subject-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Timetable Entry Modal -->
+  <div class="modal-overlay" id="timetable-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="timetable-modal-title">Add Class</h2>
+        <button class="modal-close" data-close="timetable-modal">&times;</button>
+      </div>
+      <form id="timetable-form">
+        <input type="hidden" id="tt-edit-id">
+        <div class="form-group">
+          <label for="tt-subject">Subject</label>
+          <select id="tt-subject" required>
+            <option value="">Select or type a subject</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="tt-day">Day</label>
+          <select id="tt-day" required>
+            <option value="Monday">Monday</option>
+            <option value="Tuesday">Tuesday</option>
+            <option value="Wednesday">Wednesday</option>
+            <option value="Thursday">Thursday</option>
+            <option value="Friday">Friday</option>
+            <option value="Saturday">Saturday</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="tt-start">Start Time</label>
+            <input type="time" id="tt-start" required value="09:00">
+          </div>
+          <div class="form-group">
+            <label for="tt-end">End Time</label>
+            <input type="time" id="tt-end" required value="10:00">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="tt-room">Room / Location</label>
+          <input type="text" id="tt-room" placeholder="e.g., Room 301">
+        </div>
+        <div class="form-group">
+          <label for="tt-type">Type</label>
+          <select id="tt-type">
+            <option value="Lecture">Lecture</option>
+            <option value="Lab">Lab</option>
+            <option value="Tutorial">Tutorial</option>
+          </select>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-danger" id="tt-delete-btn" style="display:none;">Delete</button>
+          <div class="form-actions-right">
+            <button type="button" class="btn btn-secondary" data-close="timetable-modal">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Expense Modal -->
+  <div class="modal-overlay" id="expense-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Add Transaction</h2>
+        <button class="modal-close" data-close="expense-modal">&times;</button>
+      </div>
+      <form id="expense-form">
+        <div class="form-group">
+          <label>Type</label>
+          <div class="toggle-group">
+            <button type="button" class="toggle-btn active" data-type="expense">Expense</button>
+            <button type="button" class="toggle-btn" data-type="income">Income</button>
+          </div>
+        </div>
+        <input type="hidden" id="expense-type" value="expense">
+        <div class="form-group">
+          <label for="expense-amount">Amount (₹)</label>
+          <input type="number" id="expense-amount" min="0" step="0.01" required placeholder="0.00">
+        </div>
+        <div class="form-group">
+          <label for="expense-category">Category</label>
+          <select id="expense-category" required>
+            <option value="Food">🍕 Food</option>
+            <option value="Transport">🚌 Transport</option>
+            <option value="Books">📚 Books & Stationery</option>
+            <option value="Entertainment">🎬 Entertainment</option>
+            <option value="Shopping">🛒 Shopping</option>
+            <option value="Recharge">📱 Recharge & Bills</option>
+            <option value="Rent">🏠 Rent</option>
+            <option value="Health">🏥 Health</option>
+            <option value="Scholarship">🎓 Scholarship</option>
+            <option value="Allowance">👨‍👩‍👧 Allowance</option>
+            <option value="Freelance">💻 Freelance</option>
+            <option value="Other">📦 Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="expense-desc">Description</label>
+          <input type="text" id="expense-desc" placeholder="e.g., Lunch at canteen">
+        </div>
+        <div class="form-group">
+          <label for="expense-date">Date</label>
+          <input type="date" id="expense-date" required>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-secondary" data-close="expense-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Add</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Note Modal -->
+  <div class="modal-overlay" id="note-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Add Note</h2>
+        <button class="modal-close" data-close="note-modal">&times;</button>
+      </div>
+      <form id="note-form">
+        <div class="form-group">
+          <label for="note-title">Title</label>
+          <input type="text" id="note-title" required placeholder="Note title">
+        </div>
+        <div class="form-group">
+          <label for="note-content">Content</label>
+          <textarea id="note-content" rows="5" placeholder="Write your note here..."></textarea>
+        </div>
+        <div class="form-group">
+          <label for="note-color">Color</label>
+          <div class="color-picker">
+            <button type="button" class="color-opt active" data-color="#fff9c4" style="background:#fff9c4"></button>
+            <button type="button" class="color-opt" data-color="#f8bbd0" style="background:#f8bbd0"></button>
+            <button type="button" class="color-opt" data-color="#c8e6c9" style="background:#c8e6c9"></button>
+            <button type="button" class="color-opt" data-color="#bbdefb" style="background:#bbdefb"></button>
+            <button type="button" class="color-opt" data-color="#e1bee7" style="background:#e1bee7"></button>
+            <button type="button" class="color-opt" data-color="#ffe0b2" style="background:#ffe0b2"></button>
+          </div>
+        </div>
+        <input type="hidden" id="note-color-value" value="#fff9c4">
+        <div class="form-actions">
+          <button type="button" class="btn btn-secondary" data-close="note-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Task Modal -->
+  <div class="modal-overlay" id="task-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Add Task</h2>
+        <button class="modal-close" data-close="task-modal">&times;</button>
+      </div>
+      <form id="task-form">
+        <div class="form-group">
+          <label for="task-title">Task</label>
+          <input type="text" id="task-title" required placeholder="What needs to be done?">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="task-due">Due Date</label>
+            <input type="date" id="task-due">
+          </div>
+          <div class="form-group">
+            <label for="task-priority">Priority</label>
+            <select id="task-priority">
+              <option value="low">Low</option>
+              <option value="medium" selected>Medium</option>
+              <option value="high">High</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="task-subject">Related Subject</label>
+          <input type="text" id="task-subject" placeholder="e.g., Mathematics (optional)">
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-secondary" data-close="task-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Add Task</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Profile Setup Modal (3-step wizard) -->
+  <div class="modal-overlay" id="profile-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <div>
+          <h2>Student Profile</h2>
+          <p class="wizard-step-label" id="profile-step-label">Step 1 of 3 — Your Name</p>
+        </div>
+        <button class="modal-close" id="profile-modal-close" data-close="profile-modal">&times;</button>
+      </div>
+      <div class="wizard-progress">
+        <div class="wizard-progress-bar" id="profile-progress-bar" style="width: 33.3%"></div>
+      </div>
+      <form id="profile-form">
+        <!-- Step 1: Name -->
+        <div class="wizard-step active" data-step="1">
+          <div class="form-group">
+            <label for="profile-name">What's your name?</label>
+            <input type="text" id="profile-name" placeholder="e.g., Priyank Maan" autocomplete="name">
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn btn-primary" id="profile-next-1">Next →</button>
+          </div>
+        </div>
+
+        <!-- Step 2: B.Tech Branch -->
+        <div class="wizard-step" data-step="2">
+          <div class="form-group">
+            <label>Select your B.Tech Branch</label>
+            <div class="branch-grid" id="branch-grid">
+              <button type="button" class="branch-opt" data-branch="CSE">CSE</button>
+              <button type="button" class="branch-opt" data-branch="IT">IT</button>
+              <button type="button" class="branch-opt" data-branch="ECE">ECE</button>
+              <button type="button" class="branch-opt" data-branch="EE">EE</button>
+              <button type="button" class="branch-opt" data-branch="ME">ME</button>
+              <button type="button" class="branch-opt" data-branch="CE">CE</button>
+              <button type="button" class="branch-opt" data-branch="AI & ML">AI & ML</button>
+              <button type="button" class="branch-opt" data-branch="Data Science">Data Science</button>
+              <button type="button" class="branch-opt" data-branch="Chemical">Chemical</button>
+              <button type="button" class="branch-opt" data-branch="Other">Other</button>
+            </div>
+            <input type="text" id="profile-branch-custom" placeholder="Enter your branch" style="display:none; margin-top:10px;">
+            <input type="hidden" id="profile-branch" value="CSE">
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn btn-secondary" id="profile-back-2">← Back</button>
+            <button type="button" class="btn btn-primary" id="profile-next-2">Next →</button>
+          </div>
+        </div>
+
+        <!-- Step 3: Year & Semester -->
+        <div class="wizard-step" data-step="3">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="profile-year">Current Year</label>
+              <select id="profile-year">
+                <option value="1st Year">1st Year</option>
+                <option value="2nd Year">2nd Year</option>
+                <option value="3rd Year">3rd Year</option>
+                <option value="4th Year">4th Year</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="profile-semester">Current Semester</label>
+              <select id="profile-semester">
+                <option value="Sem 1">Semester 1</option>
+                <option value="Sem 2">Semester 2</option>
+                <option value="Sem 3">Semester 3</option>
+                <option value="Sem 4">Semester 4</option>
+                <option value="Sem 5">Semester 5</option>
+                <option value="Sem 6">Semester 6</option>
+                <option value="Sem 7">Semester 7</option>
+                <option value="Sem 8">Semester 8</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn btn-secondary" id="profile-back-3">← Back</button>
+            <button type="submit" class="btn btn-primary">Save Profile ✓</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Timetable Photo Upload Modal -->
+  <div class="modal-overlay" id="timetable-photo-modal">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h2>📷 Upload Timetable Photo</h2>
+        <button class="modal-close" data-close="timetable-photo-modal">&times;</button>
+      </div>
+      <div class="form-row" style="margin-bottom:12px;">
+        <div class="form-group" style="margin-bottom:0;">
+          <label for="ocr-target-section">Select Section</label>
+          <select id="ocr-target-section">
+            <option value="A" selected>Section A (Default)</option>
+            <option value="B">Section B</option>
+            <option value="all">All Sections</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label for="ocr-target-subsection">Select Subsection</label>
+          <select id="ocr-target-subsection">
+            <option value="all" selected>All in Section A</option>
+            <option value="A1">A1</option>
+            <option value="A2">A2</option>
+            <option value="A3">A3</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="photo-upload-area" id="photo-dropzone">
+        <input type="file" id="timetable-photo-input" accept="image/*" hidden>
+        <div class="dropzone-prompt" id="dropzone-prompt">
+          <span style="font-size:32px; display:block; margin-bottom:8px;">📸</span>
+          <strong>Click to upload or drag & drop timetable photo</strong>
+          <p style="font-size:12px; color:var(--text-secondary); margin-top:4px;">Supports JPG, PNG, WEBP — OCR extracts classes automatically</p>
+        </div>
+        <img id="timetable-photo-preview" alt="Timetable preview" style="display:none;">
+      </div>
+
+      <div id="ocr-progress-box" style="display:none; margin-top:14px;">
+        <div class="ocr-status-row">
+          <span id="ocr-status-text">Scanning timetable photo...</span>
+          <span id="ocr-pct">0%</span>
+        </div>
+        <div class="wizard-progress">
+          <div class="wizard-progress-bar" id="ocr-progress-bar" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div id="ocr-results-box" style="display:none; margin-top:16px;">
+        <div class="section-header" style="margin-bottom:8px;">
+          <h3>Detected Classes</h3>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <select id="ocr-subsection-filter" class="filter-select" style="display:none;">
+              <option value="all">All Subsections</option>
+            </select>
+            <button type="button" class="btn btn-secondary btn-sm" id="ocr-add-row-btn">+ Add Row</button>
+          </div>
+        </div>
+        <div class="ocr-table-wrap">
+          <table class="courses-table" id="ocr-table">
+            <thead>
+              <tr>
+                <th>Day</th>
+                <th>Start</th>
+                <th>End</th>
+                <th>Subject</th>
+                <th>Room</th>
+                <th>Type</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="ocr-parsed-body"></tbody>
+          </table>
+        </div>
+        <label class="checkbox-inline" style="margin-top:12px; display:flex; align-items:center; gap:8px; font-size:12px; font-weight:600; cursor:pointer;">
+          <input type="checkbox" id="ocr-sync-subjects" checked style="width:auto;">
+          Automatically add new subjects to Attendance Tracker
+        </label>
+        <details style="margin-top:10px; font-size:12px;">
+          <summary style="cursor:pointer; color:var(--text-secondary); font-weight:600;">View raw extracted text</summary>
+          <pre id="ocr-raw-text" class="ocr-raw-pre"></pre>
+        </details>
+        <div class="form-actions">
+          <button type="button" class="btn btn-secondary" data-close="timetable-photo-modal">Cancel</button>
+          <button type="button" class="btn btn-primary" id="ocr-save-btn">Add to Timetable ✓</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add / Edit Friend Modal -->
+  <div class="modal-overlay" id="friend-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="friend-modal-title">Add Friend</h2>
+        <button class="modal-close" data-close="friend-modal">&times;</button>
+      </div>
+      <form id="friend-form">
+        <input type="hidden" id="friend-edit-id">
+        <div class="form-group">
+          <label for="friend-name">Friend's Name</label>
+          <input type="text" id="friend-name" required placeholder="e.g., Aman Sharma">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="friend-branch">B.Tech Branch</label>
+            <select id="friend-branch" required>
+              <option value="CSE">CSE</option>
+              <option value="IT">IT</option>
+              <option value="ECE">ECE</option>
+              <option value="EE">EE</option>
+              <option value="ME">ME</option>
+              <option value="CE">CE</option>
+              <option value="AI & ML">AI & ML</option>
+              <option value="Data Science">Data Science</option>
+              <option value="Chemical">Chemical</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="friend-year">Year</label>
+            <select id="friend-year" required>
+              <option value="1st Year">1st Year</option>
+              <option value="2nd Year">2nd Year</option>
+              <option value="3rd Year">3rd Year</option>
+              <option value="4th Year">4th Year</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="friend-subsection">Branch Subsection</label>
+            <input type="text" id="friend-subsection" required placeholder="e.g., CSE-A / Sec 2 / B1">
+          </div>
+          <div class="form-group">
+            <label for="friend-referral-code">Referral Code (Optional)</label>
+            <input type="text" id="friend-referral-code" placeholder="Auto-generated if blank" style="text-transform:uppercase;">
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-secondary" data-close="friend-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Friend ✓</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Log Proxy Attendance Modal -->
+  <div class="modal-overlay" id="proxy-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Log Proxy Attendance</h2>
+        <button class="modal-close" data-close="proxy-modal">&times;</button>
+      </div>
+      <form id="proxy-form">
+        <div class="form-group">
+          <label for="proxy-friend">Friend</label>
+          <select id="proxy-friend" required>
+            <option value="">Select a friend</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Direction</label>
+          <div class="toggle-group">
+            <button type="button" class="toggle-btn proxy-dir-btn active" data-dir="for_friend">I Marked for Friend</button>
+            <button type="button" class="toggle-btn proxy-dir-btn" data-dir="for_me">Friend Marked for Me</button>
+          </div>
+          <input type="hidden" id="proxy-direction" value="for_friend">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="proxy-subject">Subject</label>
+            <input type="text" id="proxy-subject" required placeholder="e.g., Operating Systems">
+          </div>
+          <div class="form-group">
+            <label for="proxy-date">Date</label>
+            <input type="date" id="proxy-date" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="proxy-note">Note (Optional)</label>
+          <input type="text" id="proxy-note" placeholder="e.g., Morning 9 AM lecture">
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-secondary" data-close="proxy-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Proxy ✓</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Create / Edit Eating Out Group Modal -->
+  <div class="modal-overlay" id="eatout-group-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="eatout-group-modal-title">Create Eating Out Group</h2>
+        <button class="modal-close" data-close="eatout-group-modal">&times;</button>
+      </div>
+      <form id="eatout-group-form">
+        <input type="hidden" id="eatout-group-edit-id">
+        <div class="form-group">
+          <label for="eatout-group-name">Group / Hangout Name</label>
+          <input type="text" id="eatout-group-name" required placeholder="e.g., Friday Pizza Night">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="eatout-group-place">Place / Cafe</label>
+            <input type="text" id="eatout-group-place" placeholder="e.g., Campus Canteen">
+          </div>
+          <div class="form-group">
+            <label for="eatout-group-date">Date</label>
+            <input type="date" id="eatout-group-date" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="eatout-group-creator">Group Creator (Can Edit)</label>
+          <input type="text" id="eatout-group-creator" required placeholder="Your name">
+        </div>
+        <div class="form-group">
+          <label>Invite Referral Friends</label>
+          <div id="eatout-invite-friends" class="invite-chips-box">
+            <p class="empty-state" style="padding:8px;">No referral friends yet</p>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Add Guest / Invite by Name or Referral Code</label>
+          <div style="display:flex; gap:8px;">
+            <input type="text" id="eatout-extra-member" placeholder="Name or Referral Code (e.g. Riya)">
+            <button type="button" class="btn btn-secondary btn-sm" id="eatout-add-member-btn">+ Invite</button>
+          </div>
+          <div id="eatout-extra-members-list" class="extra-members-tags"></div>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-secondary" data-close="eatout-group-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Group ✓</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add / Edit Expense Split Modal -->
+  <div class="modal-overlay" id="eatout-split-modal">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h2 id="eatout-split-modal-title">Add & Split Expense</h2>
+        <button class="modal-close" data-close="eatout-split-modal">&times;</button>
+      </div>
+      <form id="eatout-split-form">
+        <input type="hidden" id="split-group-id">
+        <input type="hidden" id="split-expense-edit-id">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="split-desc">Item / Bill Description</label>
+            <input type="text" id="split-desc" required placeholder="e.g., Paneer Roll & Cold Coffee">
+          </div>
+          <div class="form-group">
+            <label for="split-total">Total Bill (₹)</label>
+            <input type="number" id="split-total" min="1" step="0.01" required placeholder="0.00">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="split-paid-by">Paid By</label>
+            <select id="split-paid-by" required></select>
+          </div>
+          <div class="form-group">
+            <label>Split Mode</label>
+            <div class="toggle-group">
+              <button type="button" class="toggle-btn split-mode-btn active" data-mode="equal">Equal Split</button>
+              <button type="button" class="toggle-btn split-mode-btn" data-mode="partial">Partial / Custom</button>
+            </div>
+            <input type="hidden" id="split-mode" value="equal">
+          </div>
+        </div>
+        <div class="form-group">
+          <div class="section-header" style="margin-bottom:8px;">
+            <label style="margin:0;">Split Breakdown (Editable by Group Creator)</label>
+            <span id="split-balance-indicator" class="split-indicator">Matched: ₹0 / ₹0</span>
+          </div>
+          <div id="split-members-rows" class="split-rows-box"></div>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-secondary" data-close="eatout-split-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Split ✓</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
