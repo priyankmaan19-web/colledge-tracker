@@ -19,7 +19,39 @@
     proxies: 'campushub_proxies',
     referralCode: 'campushub_referral_code',
     eatoutGroups: 'campushub_eatout_groups',
+    friendRequests: 'campushub_friend_requests',
+    memberExpenses: 'campushub_member_expenses',
+    activeUser: 'campushub_active_user',
   };
+
+  let currentUsername = null;
+  let allUsersCache = [];
+  let dbFriendRequestsCache = [];
+  let dbFriendshipsCache = [];
+
+  function syncUserDataToDB() {
+    if (!currentUsername || !window.CampusDB) return;
+    const payload = {
+      username: currentUsername,
+      subjects: load(KEYS.subjects),
+      timetable: load(KEYS.timetable),
+      semesters: load(KEYS.semesters),
+      expenses: load(KEYS.expenses),
+      notes: load(KEYS.notes),
+      tasks: load(KEYS.tasks),
+      dailyMarks: getDailyMarks(),
+      proxies: load(KEYS.proxies),
+      friends: load(KEYS.friends),
+      referralCode: loadVal(KEYS.referralCode) || '',
+      theme: loadVal(KEYS.theme) || 'light',
+    };
+    CampusDB.putOne('userData', payload).catch(() => {});
+  }
+
+  function syncEatoutGroupsToDB(groups) {
+    if (!window.CampusDB || !Array.isArray(groups)) return;
+    groups.forEach(g => CampusDB.putOne('eatoutGroups', g).catch(() => {}));
+  }
 
   let editingDashEntryId = null;
 
@@ -32,15 +64,25 @@
     try { return JSON.parse(localStorage.getItem(KEYS.dailyMarks)) || {}; }
     catch { return {}; }
   }
-  function saveDailyMarks(data) { localStorage.setItem(KEYS.dailyMarks, JSON.stringify(data)); }
+  function saveDailyMarks(data) {
+    localStorage.setItem(KEYS.dailyMarks, JSON.stringify(data));
+    syncUserDataToDB();
+  }
 
   function load(key) {
     try { return JSON.parse(localStorage.getItem(key)) || []; }
     catch { return []; }
   }
-  function save(key, data) { localStorage.setItem(key, JSON.stringify(data)); }
+  function save(key, data) {
+    localStorage.setItem(key, JSON.stringify(data));
+    if (key === KEYS.eatoutGroups) syncEatoutGroupsToDB(data);
+    else syncUserDataToDB();
+  }
   function loadVal(key) { return localStorage.getItem(key); }
-  function saveVal(key, val) { localStorage.setItem(key, val); }
+  function saveVal(key, val) {
+    localStorage.setItem(key, val);
+    syncUserDataToDB();
+  }
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 
   // ===== TOAST =====
@@ -660,8 +702,31 @@
     toast('Transaction added!');
   });
 
+  function getMemberExpensesMap() {
+    try { return JSON.parse(localStorage.getItem(KEYS.memberExpenses)) || {}; }
+    catch { return {}; }
+  }
+  function saveMemberExpensesMap(data) { localStorage.setItem(KEYS.memberExpenses, JSON.stringify(data)); }
+
   function renderExpenses(filterMonth = 'all') {
-    const expenses = getExpenses();
+    const memberSelect = document.getElementById('expense-member-filter');
+    const profile = getProfile();
+    const myName = (profile && profile.name) ? profile.name : 'You';
+    const memberMap = getMemberExpensesMap();
+    const allMembers = [...new Set([myName, ...Object.keys(memberMap)])];
+    const currentSelected = memberSelect ? (memberSelect.value || '__me__') : '__me__';
+
+    if (memberSelect) {
+      memberSelect.innerHTML = `<option value="__me__">My Expenses (${escHtml(myName)})</option>` +
+        allMembers.filter(m => m.toLowerCase() !== myName.toLowerCase())
+          .map(m => `<option value="${escHtml(m)}">👤 ${escHtml(m)}'s Split Expenses</option>`).join('');
+      memberSelect.value = allMembers.some(m => m === currentSelected) ? currentSelected : '__me__';
+    }
+
+    const viewingMember = memberSelect ? memberSelect.value : '__me__';
+    const expenses = viewingMember === '__me__'
+      ? getExpenses()
+      : (memberMap[viewingMember] || []);
 
     // Filter
     let filtered = expenses;
@@ -739,6 +804,10 @@
 
   document.getElementById('expense-month-filter').addEventListener('change', function() {
     renderExpenses(this.value);
+  });
+
+  document.getElementById('expense-member-filter').addEventListener('change', function() {
+    renderExpenses(document.getElementById('expense-month-filter').value);
   });
 
   window.deleteExpense = function(id) {
@@ -1020,6 +1089,37 @@
     const namePart = profile && profile.name ? `, ${profile.name}` : '';
     const branchPart = profile ? ` • B.Tech ${profile.branch} (${profile.year}, ${profile.semester})` : '';
     document.getElementById('greeting').textContent = `${greet}${namePart}! ${new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}${branchPart}`;
+
+    // Dashboard Eating Out Groups (for active user / all members)
+    const dashEatoutEl = document.getElementById('dash-eatout-groups');
+    if (dashEatoutEl) {
+      const myName = (profile && profile.name) ? profile.name : 'You';
+      const groups = getEatoutGroups().filter(g =>
+        g.members.some(m => m.toLowerCase() === myName.toLowerCase() || m === 'You')
+      );
+      if (groups.length === 0) {
+        dashEatoutEl.innerHTML = '<p class="empty-state">No eating out groups yet</p>';
+      } else {
+        dashEatoutEl.innerHTML = groups.map(g => {
+          const isHost = g.creator.toLowerCase() === myName.toLowerCase() || g.creator === 'You';
+          const myShare = g.expenses.reduce((sum, ex) => {
+            const s = ex.shares.find(sh => sh.member.toLowerCase() === myName.toLowerCase() || sh.member === 'You');
+            return sum + (s ? s.amount : 0);
+          }, 0);
+          return `
+            <div class="dash-class-item">
+              <div class="dash-class-info">
+                <span><strong>${escHtml(g.name)}</strong> ${g.place ? '— ' + escHtml(g.place) : ''}</span>
+                <div class="dash-class-meta">
+                  <span>${isHost ? '👑 Host' : '👥 Invited by ' + escHtml(g.creator)}</span>
+                  <span class="dash-class-pct">${g.members.length} members</span>
+                </div>
+              </div>
+              <span style="font-weight:800; color:var(--accent);">Your Share: ₹${myShare.toLocaleString('en-IN')}</span>
+            </div>`;
+        }).join('');
+      }
+    }
   }
 
   window.editDashboardAttendance = function(entryId) {
@@ -1114,10 +1214,28 @@
     document.getElementById('profile-progress-bar').style.width = `${(step / 3) * 100}%`;
   }
 
+  let pendingProfilePhoto = null;
+
+  document.getElementById('profile-photo-input').addEventListener('change', async function() {
+    if (!this.files || !this.files[0]) return;
+    try {
+      pendingProfilePhoto = await CampusDB.resizeImageToDataUrl(this.files[0], 180);
+      document.getElementById('profile-photo-preview').innerHTML = `<img src="${pendingProfilePhoto}" alt="Profile">`;
+    } catch {
+      toast('Could not load photo', 'error');
+    }
+  });
+
   function openProfileWizard() {
     const profile = getProfile();
+    pendingProfilePhoto = profile ? (profile.photoDataUrl || null) : null;
+    const previewEl = document.getElementById('profile-photo-preview');
+    const badgeEl = document.getElementById('profile-username-badge');
     if (profile) {
       document.getElementById('profile-name').value = profile.name || '';
+      document.getElementById('profile-subsection').value = profile.subsection || '';
+      badgeEl.textContent = `@${profile.username || currentUsername || 'user'} (locked — 1 per account)`;
+      previewEl.innerHTML = profile.photoDataUrl ? `<img src="${profile.photoDataUrl}" alt="Profile">` : '👤';
       const branchBtns = document.querySelectorAll('.branch-opt');
       const presetBranches = Array.from(branchBtns).map(b => b.dataset.branch);
       if (presetBranches.includes(profile.branch)) {
@@ -1134,6 +1252,8 @@
       document.getElementById('profile-semester').value = profile.semester || 'Sem 1';
     } else {
       document.getElementById('profile-form').reset();
+      previewEl.innerHTML = '👤';
+      badgeEl.textContent = `@${currentUsername || 'user'} (locked)`;
       document.querySelectorAll('.branch-opt').forEach(b => b.classList.toggle('active', b.dataset.branch === 'CSE'));
       document.getElementById('profile-branch').value = 'CSE';
       document.getElementById('profile-branch-custom').style.display = 'none';
@@ -1155,8 +1275,12 @@
       return;
     }
     const initials = profile.name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2) || '🎓';
-    avatarEl.textContent = initials;
-    nameEl.textContent = profile.name;
+    if (profile.photoDataUrl) {
+      avatarEl.innerHTML = `<img src="${profile.photoDataUrl}" alt="${escHtml(profile.name)}">`;
+    } else {
+      avatarEl.textContent = initials;
+    }
+    nameEl.textContent = profile.username ? `${profile.name} (@${profile.username})` : profile.name;
     subEl.textContent = `${profile.branch} • ${profile.year} (${profile.semester})`;
   }
 
@@ -1197,7 +1321,7 @@
 
   document.getElementById('profile-back-3').addEventListener('click', () => goToProfileStep(2));
 
-  document.getElementById('profile-form').addEventListener('submit', e => {
+  document.getElementById('profile-form').addEventListener('submit', async e => {
     e.preventDefault();
     const name = document.getElementById('profile-name').value.trim();
     if (!name) { goToProfileStep(1); toast('Please enter your name', 'error'); return; }
@@ -1207,12 +1331,40 @@
     }
     const year = document.getElementById('profile-year').value;
     const semester = document.getElementById('profile-semester').value;
+    const subsection = document.getElementById('profile-subsection').value.trim();
+    const existing = getProfile() || {};
+    const updated = {
+      ...existing,
+      username: existing.username || currentUsername,
+      name,
+      branch,
+      year,
+      semester,
+      subsection,
+      photoDataUrl: pendingProfilePhoto !== null ? pendingProfilePhoto : (existing.photoDataUrl || null),
+    };
 
-    saveProfile({ name, branch, year, semester });
+    saveProfile(updated);
+    if (updated.username && window.CampusDB) {
+      const dbUser = await CampusDB.getOne('users', updated.username);
+      if (dbUser) {
+        await CampusDB.putOne('users', {
+          ...dbUser,
+          name: updated.name,
+          branch: updated.branch,
+          year: updated.year,
+          semester: updated.semester,
+          subsection: updated.subsection,
+          photoDataUrl: updated.photoDataUrl,
+        });
+        allUsersCache = await CampusDB.getAll('users');
+      }
+    }
     closeModal('profile-modal');
     renderProfileMini();
+    renderUserSearch();
     updateDashboard();
-    toast(`Welcome, ${name}! Profile saved.`);
+    toast(`Profile updated, ${name}!`);
   });
 
   // ========================================
@@ -2228,6 +2380,7 @@
     }
 
     saveEatoutGroups(groups);
+    syncEatoutExpenses();
     closeModal('eatout-group-modal');
     renderEatoutGroups();
   });
@@ -2235,6 +2388,7 @@
   window.deleteEatoutGroup = function(id) {
     if (!confirm('Delete this eating out group?')) return;
     saveEatoutGroups(getEatoutGroups().filter(g => g.id !== id));
+    syncEatoutExpenses();
     renderEatoutGroups();
     toast('Group deleted');
   };
@@ -2374,6 +2528,7 @@
     }
 
     saveEatoutGroups(groups);
+    syncEatoutExpenses();
     closeModal('eatout-split-modal');
     renderEatoutGroups();
   });
@@ -2388,21 +2543,78 @@
     if (!share) return;
     share.paid = !share.paid;
     saveEatoutGroups(groups);
+    syncEatoutExpenses();
     renderEatoutGroups();
   };
 
-  function renderEatoutGroups() {
+  function syncEatoutExpenses() {
     const groups = getEatoutGroups();
+    const profile = getProfile();
+    const myName = (profile && profile.name) ? profile.name : 'You';
+    const todayStr = getTodayDateStr();
+
+    // Build per-member expense list for every person in every group
+    const memberMap = {};
+    groups.forEach(g => {
+      const dateVal = g.date || todayStr;
+      g.expenses.forEach(ex => {
+        ex.shares.forEach(s => {
+          if (s.amount <= 0) return;
+          if (!memberMap[s.member]) memberMap[s.member] = [];
+          memberMap[s.member].push({
+            id: `eatout_${g.id}_${ex.id}_${s.member}`,
+            type: 'expense',
+            amount: s.amount,
+            category: 'Food',
+            description: `🍕 ${g.name}: ${ex.description} (${s.paid ? 'Paid' : 'Split'})`,
+            date: dateVal,
+            eatoutSync: true,
+          });
+        });
+      });
+    });
+
+    saveMemberExpensesMap(memberMap);
+
+    // Sync active user's shares into main Expenses tab (preserving manual transactions)
+    const manualExpenses = getExpenses().filter(e => !e.eatoutSync);
+    const mySynced = [];
+    Object.entries(memberMap).forEach(([member, list]) => {
+      if (member.toLowerCase() === myName.toLowerCase() || member === 'You') {
+        mySynced.push(...list);
+      }
+    });
+    saveExpenses([...mySynced, ...manualExpenses]);
+    renderExpenses(document.getElementById('expense-month-filter').value);
+    updateDashboard();
+  }
+
+  document.getElementById('eatout-view-as').addEventListener('change', renderEatoutGroups);
+
+  function renderEatoutGroups() {
+    const allGroups = getEatoutGroups();
+    const profile = getProfile();
+    const myName = (profile && profile.name) ? profile.name : 'You';
+    const viewSelect = document.getElementById('eatout-view-as');
+    const allMembers = [...new Set([myName, ...allGroups.flatMap(g => g.members || [])])];
+    const currentView = viewSelect.value && allMembers.includes(viewSelect.value) ? viewSelect.value : myName;
+
+    viewSelect.innerHTML = allMembers.map(m =>
+      `<option value="${escHtml(m)}" ${m === currentView ? 'selected' : ''}>Viewing as: ${escHtml(m)}${m.toLowerCase() === myName.toLowerCase() ? ' (You)' : ''}</option>`
+    ).join('');
+
+    const groups = allGroups.filter(g => g.members.some(m => m.toLowerCase() === currentView.toLowerCase()));
     const container = document.getElementById('eatout-groups-container');
 
     if (groups.length === 0) {
-      container.innerHTML = `<div class="empty-state-large"><span class="empty-icon">🍕</span><p>No eating out groups yet</p><p class="empty-hint">Click "Create Group" to invite friends and split bills</p></div>`;
+      container.innerHTML = `<div class="empty-state-large"><span class="empty-icon">🍕</span><p>No eating out groups for ${escHtml(currentView)}</p><p class="empty-hint">Click "Create Group" to invite friends and split bills</p></div>`;
       return;
     }
 
     container.innerHTML = groups.map(g => {
       const dateStr = g.date ? new Date(g.date + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : '';
       const groupTotal = g.expenses.reduce((sum, e) => sum + e.total, 0);
+      const isHost = g.creator.toLowerCase() === currentView.toLowerCase();
 
       const expensesHtml = g.expenses.length === 0
         ? '<p class="empty-state" style="padding:10px;">No bills added yet</p>'
@@ -2411,13 +2623,13 @@
             <div class="eatout-expense-head">
               <div>
                 <strong>${escHtml(ex.description)}</strong> — <strong>₹${ex.total.toLocaleString('en-IN')}</strong>
-                <div style="font-size:11px; color:var(--text-secondary);">Paid by ${escHtml(ex.paidBy)} • <span class="split-mode-pill">${ex.mode === 'equal' ? 'Equal' : 'Partial'}</span></div>
+                <div style="font-size:11px; color:var(--text-secondary);">Paid by ${escHtml(ex.paidBy)} • <span class="split-mode-pill">${ex.mode === 'equal' ? 'Equal' : 'Partial'}</span> • <span style="color:var(--success); font-weight:700;">Synced to Expenses ✓</span></div>
               </div>
-              <button class="btn btn-secondary btn-sm" onclick="openSplitModal('${g.id}', '${ex.id}')">✏️ Edit Split</button>
+              ${isHost ? `<button class="btn btn-secondary btn-sm" onclick="openSplitModal('${g.id}', '${ex.id}')">✏️ Edit Split</button>` : ''}
             </div>
             ${ex.shares.map(s => `
               <div class="eatout-share-row">
-                <span>${escHtml(s.member)}</span>
+                <span>${escHtml(s.member)}${s.member.toLowerCase() === currentView.toLowerCase() ? ' <strong>(Viewing)</strong>' : ''}</span>
                 <div style="display:flex; align-items:center; gap:8px;">
                   <strong>₹${s.amount.toLocaleString('en-IN')}</strong>
                   <button class="share-paid-btn ${s.paid ? 'paid' : 'unpaid'}" onclick="toggleEatoutSharePaid('${g.id}', '${ex.id}', '${encodeURIComponent(s.member)}')">
@@ -2433,18 +2645,18 @@
             <div>
               <h3>${escHtml(g.name)}</h3>
               <div class="eatout-group-meta">${g.place ? '📍 ' + escHtml(g.place) + ' • ' : ''}${dateStr} • Total: ₹${groupTotal.toLocaleString('en-IN')}</div>
-              <span class="creator-tag">👑 Creator: ${escHtml(g.creator)} (Can Edit)</span>
+              <span class="creator-tag">${isHost ? `👑 Host: ${escHtml(g.creator)} (Can Edit)` : `👥 Invited by ${escHtml(g.creator)}`}</span>
             </div>
-            <div style="display:flex; gap:4px;">
+            ${isHost ? `<div style="display:flex; gap:4px;">
               <button class="btn-icon" onclick="editEatoutGroup('${g.id}')" title="Edit Group & Invites">✏️</button>
               <button class="btn-icon" onclick="deleteEatoutGroup('${g.id}')" title="Delete Group">🗑️</button>
-            </div>
+            </div>` : ''}
           </div>
           <div class="eatout-members-strip">
             ${g.members.map(m => `<span class="member-chip">${escHtml(m)}</span>`).join('')}
           </div>
           ${expensesHtml}
-          <button class="btn btn-primary btn-sm" onclick="openSplitModal('${g.id}')">+ Add & Split Expense</button>
+          ${isHost ? `<button class="btn btn-primary btn-sm" onclick="openSplitModal('${g.id}')">+ Add & Split Expense</button>` : ''}
         </div>`;
     }).join('');
   }
@@ -2475,14 +2687,17 @@
 
     grid.innerHTML = filtered.map(f => {
       const initials = f.name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2) || '👤';
+      const avatarHtml = f.photoDataUrl
+        ? `<img src="${f.photoDataUrl}" alt="${escHtml(f.name)}">`
+        : escHtml(initials);
       return `
         <div class="social-friend-card">
           <div class="social-card-top">
             <div class="social-card-identity">
-              <div class="social-avatar">${escHtml(initials)}</div>
+              <div class="social-avatar">${avatarHtml}</div>
               <div style="min-width:0;">
                 <h3>${escHtml(f.name)}</h3>
-                <span class="social-ref-code">${escHtml(f.code || '')}</span>
+                <span class="social-ref-code">${f.username ? '@' + escHtml(f.username) + ' • ' : ''}${escHtml(f.code || '')}</span>
               </div>
             </div>
             <div style="display:flex; gap:4px;">
@@ -2502,23 +2717,608 @@
   document.getElementById('social-search').addEventListener('input', renderSocialPage);
   document.getElementById('social-branch-filter').addEventListener('change', renderSocialPage);
 
-  // ===== INIT =====
-  initTheme();
-  renderProfileMini();
-  renderSubjects();
-  renderTimetable();
-  renderSemesters();
-  renderExpenses();
-  renderNotes();
-  renderTasks();
-  renderProxyHub();
-  renderEatoutGroups();
-  renderSocialPage();
-  updateDashboard();
+  // ========================================
+  // ===== INSTAGRAM-STYLE USER SEARCH & REQUESTS =====
+  // ========================================
+  function getFriendRequests() { return load(KEYS.friendRequests); }
+  function saveFriendRequests(data) { save(KEYS.friendRequests, data); }
 
-  if (!getProfile()) {
-    openProfileWizard();
+  function areMutualFriends(u1, u2) {
+    return dbFriendshipsCache.some(fs =>
+      fs.users && fs.users.includes(u1) && fs.users.includes(u2)
+    );
   }
 
-  console.log('🎓 CampusHub loaded successfully!');
+  function renderUserSearch() {
+    const query = (document.getElementById('social-user-search').value || '').trim().toLowerCase().replace(/^@/, '');
+    const box = document.getElementById('social-search-results');
+    if (!box) return;
+
+    const others = allUsersCache.filter(u => u.username !== currentUsername);
+    const matches = query
+      ? others.filter(u =>
+          u.username.toLowerCase().includes(query) ||
+          (u.name || '').toLowerCase().includes(query) ||
+          (u.branch || '').toLowerCase().includes(query)
+        )
+      : others;
+
+    if (matches.length === 0) {
+      box.innerHTML = others.length === 0
+        ? '<p class="empty-state">No other registered users yet. Create another account to test search & requests!</p>'
+        : '<p class="empty-state">No users found for that @username</p>';
+      return;
+    }
+
+    box.innerHTML = matches.map(u => {
+      const initials = (u.name || u.username).split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
+      const avatarHtml = u.photoDataUrl ? `<img src="${u.photoDataUrl}" alt="${escHtml(u.username)}">` : escHtml(initials);
+      const isFriend = areMutualFriends(currentUsername, u.username) || getFriends().some(f => f.username === u.username);
+      const pendingOut = dbFriendRequestsCache.some(r => r.fromUsername === currentUsername && r.toUsername === u.username && r.status === 'pending');
+      const pendingIn = dbFriendRequestsCache.find(r => r.fromUsername === u.username && r.toUsername === currentUsername && r.status === 'pending');
+
+      let actionBtn = '';
+      if (isFriend) {
+        actionBtn = `<span class="proxy-balance-badge pos">Friends ✓</span>`;
+      } else if (pendingIn) {
+        actionBtn = `<button class="dash-att-btn present" onclick="acceptFriendRequest('${pendingIn.id}')">✓ Accept</button>`;
+      } else if (pendingOut) {
+        actionBtn = `<span class="proxy-balance-badge even">Requested</span>`;
+      } else {
+        actionBtn = `<button class="btn btn-primary btn-sm" onclick="sendUsernameFriendRequest('${escHtml(u.username)}')">+ Add Friend</button>`;
+      }
+
+      return `
+        <div class="social-user-row">
+          <div class="social-user-left">
+            <div class="social-avatar">${avatarHtml}</div>
+            <div style="min-width:0;">
+              <h4>${escHtml(u.name)}</h4>
+              <p>@${escHtml(u.username)} • ${escHtml(u.branch || '')}${u.subsection ? ' (' + escHtml(u.subsection) + ')' : ''}</p>
+            </div>
+          </div>
+          ${actionBtn}
+        </div>`;
+    }).join('');
+  }
+
+  document.getElementById('social-user-search').addEventListener('input', renderUserSearch);
+
+  window.sendUsernameFriendRequest = async function(targetUsername) {
+    if (!currentUsername) return;
+    const target = allUsersCache.find(u => u.username === targetUsername);
+    if (!target) return;
+
+    const reqObj = {
+      id: `req_${currentUsername}_${targetUsername}`,
+      fromUsername: currentUsername,
+      toUsername: targetUsername,
+      status: 'pending',
+      createdAt: Date.now(),
+    };
+    await CampusDB.putOne('friendRequests', reqObj);
+    dbFriendRequestsCache = await CampusDB.getAll('friendRequests');
+    renderUserSearch();
+    renderFriendRequests();
+    toast(`Friend request sent to @${targetUsername}! ✉️`);
+  };
+
+  document.getElementById('social-send-request-btn').addEventListener('click', () => {
+    document.getElementById('friend-request-form').reset();
+    openModal('friend-request-modal');
+  });
+
+  document.getElementById('friend-request-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const code = document.getElementById('req-referral-code').value.trim().toUpperCase();
+    const name = document.getElementById('req-name').value.trim();
+    const branch = document.getElementById('req-branch').value;
+    const year = document.getElementById('req-year').value;
+    const subsection = document.getElementById('req-subsection').value.trim();
+    if (!code || !name) return;
+
+    if (getFriends().some(f => f.code === code)) {
+      toast('Already in your friends list!', 'info');
+      return;
+    }
+    const reqs = getFriendRequests();
+    if (reqs.some(r => r.code === code && r.status === 'pending')) {
+      toast('Friend request already pending!', 'info');
+      return;
+    }
+
+    reqs.unshift({
+      id: uid(),
+      direction: 'outgoing',
+      code,
+      name,
+      branch,
+      year,
+      subsection,
+      status: 'pending',
+    });
+    saveFriendRequests(reqs);
+    closeModal('friend-request-modal');
+    renderFriendRequests();
+    toast(`Friend request sent to ${name}! ✉️`);
+  });
+
+  window.acceptFriendRequest = async function(reqId) {
+    // Check DB cross-user request first
+    const dbReq = dbFriendRequestsCache.find(r => r.id === reqId);
+    if (dbReq) {
+      const otherUsername = dbReq.fromUsername === currentUsername ? dbReq.toUsername : dbReq.fromUsername;
+      const otherUser = allUsersCache.find(u => u.username === otherUsername);
+      const myProfile = getProfile();
+
+      // Create mutual friendship in DB
+      const pair = [currentUsername, otherUsername].sort();
+      await CampusDB.putOne('friendships', {
+        id: `fs_${pair[0]}_${pair[1]}`,
+        users: pair,
+        createdAt: Date.now(),
+      });
+      await CampusDB.deleteOne('friendRequests', dbReq.id);
+
+      // Add otherUser to my friends list
+      if (otherUser) {
+        const myFriends = getFriends();
+        if (!myFriends.some(f => f.username === otherUser.username)) {
+          myFriends.unshift({
+            id: uid(),
+            username: otherUser.username,
+            code: otherUser.referralCode || `CH-${otherUser.username.toUpperCase()}`,
+            name: otherUser.name,
+            branch: otherUser.branch || 'CSE',
+            year: otherUser.year || '1st Year',
+            subsection: otherUser.subsection || '',
+            photoDataUrl: otherUser.photoDataUrl || null,
+          });
+          saveFriends(myFriends);
+        }
+        // Also add me to otherUser's userData.friends in DB so it's mutual immediately
+        const otherData = await CampusDB.getOne('userData', otherUsername) || { username: otherUsername, friends: [] };
+        const otherFriends = otherData.friends || [];
+        if (myProfile && !otherFriends.some(f => f.username === currentUsername)) {
+          otherFriends.unshift({
+            id: uid(),
+            username: currentUsername,
+            code: getMyReferralCode(),
+            name: myProfile.name,
+            branch: myProfile.branch || 'CSE',
+            year: myProfile.year || '1st Year',
+            subsection: myProfile.subsection || '',
+            photoDataUrl: myProfile.photoDataUrl || null,
+          });
+          otherData.friends = otherFriends;
+          await CampusDB.putOne('userData', otherData);
+        }
+      }
+
+      dbFriendRequestsCache = await CampusDB.getAll('friendRequests');
+      dbFriendshipsCache = await CampusDB.getAll('friendships');
+      renderUserSearch();
+      renderFriendRequests();
+      renderSocialPage();
+      renderProxyHub();
+      toast(`You and @${otherUsername} are now friends! 🤝`);
+      return;
+    }
+
+    // Fallback for manual referral-code requests
+    const reqs = getFriendRequests();
+    const req = reqs.find(r => r.id === reqId);
+    if (!req) return;
+    const friends = getFriends();
+    if (!friends.some(f => f.code === req.code)) {
+      friends.unshift({
+        id: uid(),
+        code: req.code,
+        name: req.name,
+        branch: req.branch || 'CSE',
+        year: req.year || '1st Year',
+        subsection: req.subsection || '',
+      });
+      saveFriends(friends);
+    }
+    saveFriendRequests(reqs.filter(r => r.id !== reqId));
+    renderFriendRequests();
+    renderSocialPage();
+    renderProxyHub();
+    toast(`${req.name} is now your friend! 🤝`);
+  };
+
+  window.declineFriendRequest = async function(reqId) {
+    const dbReq = dbFriendRequestsCache.find(r => r.id === reqId);
+    if (dbReq) {
+      await CampusDB.deleteOne('friendRequests', reqId);
+      dbFriendRequestsCache = await CampusDB.getAll('friendRequests');
+      renderUserSearch();
+      renderFriendRequests();
+      toast('Request removed');
+      return;
+    }
+    saveFriendRequests(getFriendRequests().filter(r => r.id !== reqId));
+    renderFriendRequests();
+    toast('Request removed');
+  };
+
+  function renderFriendRequests() {
+    const manualReqs = getFriendRequests();
+    const dbIncoming = dbFriendRequestsCache
+      .filter(r => r.toUsername === currentUsername && r.status === 'pending')
+      .map(r => {
+        const u = allUsersCache.find(x => x.username === r.fromUsername) || {};
+        return {
+          id: r.id,
+          name: u.name || r.fromUsername,
+          username: r.fromUsername,
+          code: `@${r.fromUsername}`,
+          branch: u.branch || '',
+          year: u.year || '',
+          photoDataUrl: u.photoDataUrl || null,
+          isDb: true,
+        };
+      });
+    const dbOutgoing = dbFriendRequestsCache
+      .filter(r => r.fromUsername === currentUsername && r.status === 'pending')
+      .map(r => {
+        const u = allUsersCache.find(x => x.username === r.toUsername) || {};
+        return {
+          id: r.id,
+          name: u.name || r.toUsername,
+          username: r.toUsername,
+          code: `@${r.toUsername}`,
+          branch: u.branch || '',
+          subsection: u.subsection || '',
+          isDb: true,
+        };
+      });
+
+    const incoming = [...dbIncoming, ...manualReqs.filter(r => r.direction === 'incoming' && r.status === 'pending')];
+    const outgoing = [...dbOutgoing, ...manualReqs.filter(r => r.direction === 'outgoing' && r.status === 'pending')];
+
+    const inEl = document.getElementById('incoming-requests-list');
+    if (incoming.length === 0) {
+      inEl.innerHTML = '<p class="empty-state">No incoming friend requests</p>';
+    } else {
+      inEl.innerHTML = incoming.map(r => `
+        <div class="friend-item">
+          <div class="friend-info">
+            <h4>${escHtml(r.name)}</h4>
+            <p>${escHtml(r.code)} • ${escHtml(r.branch || '')} ${escHtml(r.year || '')}</p>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button class="dash-att-btn present" onclick="acceptFriendRequest('${r.id}')">✓ Accept</button>
+            <button class="dash-att-btn absent" onclick="declineFriendRequest('${r.id}')">✕</button>
+          </div>
+        </div>`).join('');
+    }
+
+    const outEl = document.getElementById('outgoing-requests-list');
+    if (outgoing.length === 0) {
+      outEl.innerHTML = '<p class="empty-state">No sent friend requests</p>';
+    } else {
+      outEl.innerHTML = outgoing.map(r => `
+        <div class="friend-item">
+          <div class="friend-info">
+            <h4>${escHtml(r.name)}</h4>
+            <p>${escHtml(r.code)} • ${escHtml(r.branch || '')}${r.subsection ? ' (' + escHtml(r.subsection) + ')' : ''}</p>
+          </div>
+          <div style="display:flex; gap:6px; align-items:center;">
+            ${r.isDb ? '<span class="proxy-balance-badge even">Pending</span>' : `<button class="dash-att-btn present" onclick="acceptFriendRequest('${r.id}')" title="Mark Accepted">✓ Accept</button>`}
+            <button class="dash-att-btn absent" onclick="declineFriendRequest('${r.id}')" title="Cancel Request">✕ Cancel</button>
+          </div>
+        </div>`).join('');
+    }
+  }
+
+  // ========================================
+  // ===== AUTHENTICATION & DB SESSION =====
+  // ========================================
+  let signupPhotoDataUrl = null;
+
+  document.querySelectorAll('.auth-tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.auth-tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const tab = btn.dataset.authTab;
+      document.getElementById('login-form').style.display = tab === 'login' ? 'block' : 'none';
+      document.getElementById('signup-form').style.display = tab === 'signup' ? 'block' : 'none';
+      document.getElementById('login-error').style.display = 'none';
+      document.getElementById('signup-error').style.display = 'none';
+    });
+  });
+
+  document.getElementById('signup-photo-input').addEventListener('change', async function() {
+    if (!this.files || !this.files[0]) return;
+    try {
+      signupPhotoDataUrl = await CampusDB.resizeImageToDataUrl(this.files[0], 180);
+      document.getElementById('signup-photo-preview').innerHTML = `<img src="${signupPhotoDataUrl}" alt="Profile">`;
+    } catch {
+      toast('Could not load photo', 'error');
+    }
+  });
+
+  document.getElementById('signup-year').addEventListener('change', function() {
+    const yearMap = { '1st Year': 'Sem 1', '2nd Year': 'Sem 3', '3rd Year': 'Sem 5', '4th Year': 'Sem 7' };
+    if (yearMap[this.value]) document.getElementById('signup-semester').value = yearMap[this.value];
+  });
+
+  document.getElementById('signup-username').addEventListener('input', async function() {
+    const val = this.value.trim().toLowerCase();
+    const statusEl = document.getElementById('username-status');
+    if (!val) { statusEl.textContent = ''; return; }
+    if (!/^[a-z0-9_.]{3,20}$/.test(val)) {
+      statusEl.textContent = 'Use 3–20 chars (letters, numbers, _ or .)';
+      statusEl.className = 'username-status err';
+      return;
+    }
+    const existing = await CampusDB.getOne('users', val);
+    if (existing) {
+      statusEl.textContent = `✕ @${val} is already taken (1 username per person)`;
+      statusEl.className = 'username-status err';
+    } else {
+      statusEl.textContent = `✓ @${val} is available`;
+      statusEl.className = 'username-status ok';
+    }
+  });
+
+  document.getElementById('signup-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const errEl = document.getElementById('signup-error');
+    errEl.style.display = 'none';
+
+    const username = document.getElementById('signup-username').value.trim().toLowerCase();
+    const password = document.getElementById('signup-password').value;
+    const name = document.getElementById('signup-name').value.trim();
+    const branch = document.getElementById('signup-branch').value;
+    const subsection = document.getElementById('signup-subsection').value.trim();
+    const year = document.getElementById('signup-year').value;
+    const semester = document.getElementById('signup-semester').value;
+
+    if (!username || !/^[a-z0-9_.]{3,20}$/.test(username)) {
+      errEl.textContent = 'Please enter a valid unique username (3–20 letters, numbers, _ or .).';
+      errEl.style.display = 'block';
+      return;
+    }
+    const existing = await CampusDB.getOne('users', username);
+    if (existing) {
+      errEl.textContent = `Username @${username} is already taken. A person can only have 1 unique username.`;
+      errEl.style.display = 'block';
+      return;
+    }
+
+    const passwordHash = await CampusDB.hashPassword(password);
+    const prefix = name.replace(/[^a-zA-Z]/g, '').toUpperCase().slice(0, 4).padEnd(4, 'X');
+    const referralCode = `CH-${prefix}-${Math.floor(1000 + Math.random() * 9000)}`;
+
+    const userRecord = {
+      username,
+      passwordHash,
+      name,
+      branch,
+      year,
+      semester,
+      subsection,
+      photoDataUrl: signupPhotoDataUrl,
+      referralCode,
+      createdAt: Date.now(),
+    };
+    await CampusDB.putOne('users', userRecord);
+    await CampusDB.putOne('userData', {
+      username,
+      subjects: [],
+      timetable: [],
+      semesters: [],
+      expenses: [],
+      notes: [],
+      tasks: [],
+      dailyMarks: {},
+      proxies: [],
+      friends: [],
+      referralCode,
+      theme: loadVal(KEYS.theme) || 'light',
+    });
+
+    signupPhotoDataUrl = null;
+    localStorage.setItem(KEYS.activeUser, username);
+    await loadUserSession(userRecord);
+    document.getElementById('auth-overlay').classList.remove('show');
+    toast(`Welcome @${username}! Account created.`);
+  });
+
+  document.getElementById('login-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const errEl = document.getElementById('login-error');
+    errEl.style.display = 'none';
+
+    const username = document.getElementById('login-username').value.trim().toLowerCase();
+    const password = document.getElementById('login-password').value;
+
+    if (!username || !password) {
+      errEl.textContent = 'Username and password are required to log in.';
+      errEl.style.display = 'block';
+      return;
+    }
+
+    const userRecord = await CampusDB.getOne('users', username);
+    if (!userRecord) {
+      errEl.textContent = `No account found for @${username}.`;
+      errEl.style.display = 'block';
+      return;
+    }
+
+    const hash = await CampusDB.hashPassword(password);
+    if (userRecord.passwordHash !== hash) {
+      errEl.textContent = 'Incorrect password.';
+      errEl.style.display = 'block';
+      return;
+    }
+
+    localStorage.setItem(KEYS.activeUser, username);
+    await loadUserSession(userRecord);
+    document.getElementById('auth-overlay').classList.remove('show');
+    toast(`Welcome back, @${username}!`);
+  });
+
+  document.getElementById('logout-btn').addEventListener('click', () => {
+    syncUserDataToDB();
+    currentUsername = null;
+    localStorage.removeItem(KEYS.activeUser);
+    localStorage.removeItem(KEYS.profile);
+    document.getElementById('login-form').reset();
+    document.getElementById('signup-form').reset();
+    document.getElementById('auth-overlay').classList.add('show');
+    toast('Logged out', 'info');
+  });
+
+  async function loadUserSession(userRecord) {
+    currentUsername = userRecord.username;
+    const uData = (await CampusDB.getOne('userData', currentUsername)) || {};
+
+    localStorage.setItem(KEYS.profile, JSON.stringify({
+      username: userRecord.username,
+      name: userRecord.name,
+      branch: userRecord.branch,
+      year: userRecord.year,
+      semester: userRecord.semester,
+      subsection: userRecord.subsection || '',
+      photoDataUrl: userRecord.photoDataUrl || null,
+    }));
+    localStorage.setItem(KEYS.subjects, JSON.stringify(uData.subjects || []));
+    localStorage.setItem(KEYS.timetable, JSON.stringify(uData.timetable || []));
+    localStorage.setItem(KEYS.semesters, JSON.stringify(uData.semesters || []));
+    localStorage.setItem(KEYS.expenses, JSON.stringify(uData.expenses || []));
+    localStorage.setItem(KEYS.notes, JSON.stringify(uData.notes || []));
+    localStorage.setItem(KEYS.tasks, JSON.stringify(uData.tasks || []));
+    localStorage.setItem(KEYS.dailyMarks, JSON.stringify(uData.dailyMarks || {}));
+    localStorage.setItem(KEYS.proxies, JSON.stringify(uData.proxies || []));
+    localStorage.setItem(KEYS.friends, JSON.stringify(uData.friends || []));
+    if (userRecord.referralCode) localStorage.setItem(KEYS.referralCode, userRecord.referralCode);
+    document.getElementById('auth-overlay').classList.remove('show');
+
+    const dbGroups = await CampusDB.getAll('eatoutGroups');
+    if (dbGroups && dbGroups.length > 0) {
+      localStorage.setItem(KEYS.eatoutGroups, JSON.stringify(dbGroups));
+    }
+
+    allUsersCache = await CampusDB.getAll('users');
+    dbFriendRequestsCache = await CampusDB.getAll('friendRequests');
+    dbFriendshipsCache = await CampusDB.getAll('friendships');
+
+    initTheme();
+    renderProfileMini();
+    renderSubjects();
+    renderTimetable();
+    renderSemesters();
+    syncEatoutExpenses();
+    renderNotes();
+    renderTasks();
+    renderProxyHub();
+    renderEatoutGroups();
+    renderUserSearch();
+    renderFriendRequests();
+    renderSocialPage();
+    updateDashboard();
+  }
+
+  // ========================================
+  // ===== CLOUD DATABASE SYNC UI =====
+  // ========================================
+  function updateCloudStatusUI() {
+    const url = CampusDB.getCloudUrl();
+    const authStatus = document.getElementById('auth-cloud-status');
+    const sideIcon = document.getElementById('sidebar-cloud-icon');
+    const sideLabel = document.getElementById('sidebar-cloud-label');
+    if (url) {
+      if (authStatus) { authStatus.textContent = '🟢 Cloud Sync Connected'; authStatus.style.color = 'var(--success)'; }
+      if (sideIcon) sideIcon.textContent = '🟢';
+      if (sideLabel) sideLabel.textContent = 'Cloud Synced';
+    } else {
+      if (authStatus) { authStatus.textContent = '⚪ Local Device Only'; authStatus.style.color = 'var(--text-secondary)'; }
+      if (sideIcon) sideIcon.textContent = '☁️';
+      if (sideLabel) sideLabel.textContent = 'Cloud Sync';
+    }
+  }
+
+  function openCloudSyncModal() {
+    const url = CampusDB.getCloudUrl();
+    document.getElementById('cloud-db-url').value = url;
+    document.getElementById('cloud-sync-error').style.display = 'none';
+    document.getElementById('cloud-disconnect-btn').style.display = url ? 'inline-flex' : 'none';
+    openModal('cloud-sync-modal');
+  }
+
+  document.getElementById('auth-cloud-btn').addEventListener('click', openCloudSyncModal);
+  document.getElementById('sidebar-cloud-btn').addEventListener('click', openCloudSyncModal);
+
+  document.getElementById('cloud-disconnect-btn').addEventListener('click', () => {
+    CampusDB.setCloudUrl('');
+    updateCloudStatusUI();
+    closeModal('cloud-sync-modal');
+    toast('Disconnected from cloud — using local storage', 'info');
+  });
+
+  document.getElementById('cloud-sync-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const errEl = document.getElementById('cloud-sync-error');
+    const btn = document.getElementById('cloud-save-btn');
+    errEl.style.display = 'none';
+    const rawUrl = document.getElementById('cloud-db-url').value.trim();
+
+    btn.disabled = true;
+    btn.textContent = 'Connecting...';
+    try {
+      const cleanUrl = await CampusDB.testCloudConnection(rawUrl);
+      CampusDB.setCloudUrl(cleanUrl);
+      btn.textContent = 'Syncing...';
+      await CampusDB.syncAllLocalToCloud();
+
+      allUsersCache = await CampusDB.getAll('users');
+      dbFriendRequestsCache = await CampusDB.getAll('friendRequests');
+      dbFriendshipsCache = await CampusDB.getAll('friendships');
+
+      if (currentUsername) {
+        const userRecord = await CampusDB.getOne('users', currentUsername);
+        if (userRecord) await loadUserSession(userRecord);
+      }
+
+      updateCloudStatusUI();
+      closeModal('cloud-sync-modal');
+      toast('Cloud Database connected & synced! ☁️');
+    } catch (err) {
+      errEl.textContent = err.message || 'Could not connect to database URL. Ensure Realtime Database is in Test Mode.';
+      errEl.style.display = 'block';
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Connect & Sync ☁️';
+    }
+  });
+
+  // ===== INIT =====
+  (async function bootApp() {
+    initTheme();
+    updateCloudStatusUI();
+    try {
+      await CampusDB.openDB();
+      allUsersCache = await CampusDB.getAll('users');
+      dbFriendRequestsCache = await CampusDB.getAll('friendRequests');
+      dbFriendshipsCache = await CampusDB.getAll('friendships');
+
+      const active = localStorage.getItem(KEYS.activeUser);
+      if (active) {
+        const userRecord = await CampusDB.getOne('users', active);
+        if (userRecord) {
+          await loadUserSession(userRecord);
+          console.log('🎓 CampusHub loaded for @' + active);
+          return;
+        }
+      }
+    } catch (err) {
+      console.error('DB init error:', err);
+    }
+    // Enforce login with username & password
+    document.getElementById('auth-overlay').classList.add('show');
+  })();
 })();

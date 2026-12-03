@@ -8,6 +8,117 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 </head>
 <body>
+  <!-- ============ AUTH GATE (REQUIRED USERNAME + PASSWORD) ============ -->
+  <div class="auth-overlay show" id="auth-overlay">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <span class="logo-icon">🎓</span>
+        <div>
+          <h1>CampusHub</h1>
+          <p>Sign in with your unique username & password</p>
+        </div>
+      </div>
+
+      <div class="toggle-group" style="margin-bottom:18px;">
+        <button type="button" class="toggle-btn auth-tab-btn active" data-auth-tab="login">Log In</button>
+        <button type="button" class="toggle-btn auth-tab-btn" data-auth-tab="signup">Create Account</button>
+      </div>
+
+      <!-- Log In Form -->
+      <form id="login-form">
+        <div class="form-group">
+          <label for="login-username">Username</label>
+          <input type="text" id="login-username" required placeholder="e.g., priyank_07" autocomplete="username">
+        </div>
+        <div class="form-group">
+          <label for="login-password">Password</label>
+          <input type="password" id="login-password" required placeholder="Enter password" autocomplete="current-password">
+        </div>
+        <p id="login-error" class="auth-error" style="display:none;"></p>
+        <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center;">Log In →</button>
+      </form>
+
+      <!-- Create Account Form -->
+      <form id="signup-form" style="display:none;">
+        <div class="auth-photo-row">
+          <div class="auth-photo-preview" id="signup-photo-preview">📷</div>
+          <div>
+            <label for="signup-photo-input" class="btn btn-secondary btn-sm" style="cursor:pointer;">Upload Profile Photo</label>
+            <input type="file" id="signup-photo-input" accept="image/*" hidden>
+            <p style="font-size:11px; color:var(--text-muted); margin-top:4px;">Optional — JPG/PNG</p>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="signup-username">Unique Username (1 per person)</label>
+            <input type="text" id="signup-username" required placeholder="e.g., priyank_07" pattern="[a-zA-Z0-9_.]{3,20}" title="3-20 chars: letters, numbers, _ or .">
+            <span id="username-status" class="username-status"></span>
+          </div>
+          <div class="form-group">
+            <label for="signup-password">Password</label>
+            <input type="password" id="signup-password" required minlength="4" placeholder="Min 4 chars" autocomplete="new-password">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="signup-name">Full Name</label>
+          <input type="text" id="signup-name" required placeholder="e.g., Priyank Maan">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="signup-branch">B.Tech Branch</label>
+            <select id="signup-branch" required>
+              <option value="CSE">CSE</option>
+              <option value="IT">IT</option>
+              <option value="ECE">ECE</option>
+              <option value="EE">EE</option>
+              <option value="ME">ME</option>
+              <option value="CE">CE</option>
+              <option value="AI & ML">AI & ML</option>
+              <option value="Data Science">Data Science</option>
+              <option value="Chemical">Chemical</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="signup-subsection">Subsection</label>
+            <input type="text" id="signup-subsection" placeholder="e.g., EE-A / Sec 1">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="signup-year">Year</label>
+            <select id="signup-year">
+              <option value="1st Year">1st Year</option>
+              <option value="2nd Year">2nd Year</option>
+              <option value="3rd Year">3rd Year</option>
+              <option value="4th Year">4th Year</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="signup-semester">Semester</label>
+            <select id="signup-semester">
+              <option value="Sem 1">Semester 1</option>
+              <option value="Sem 2">Semester 2</option>
+              <option value="Sem 3">Semester 3</option>
+              <option value="Sem 4">Semester 4</option>
+              <option value="Sem 5">Semester 5</option>
+              <option value="Sem 6">Semester 6</option>
+              <option value="Sem 7">Semester 7</option>
+              <option value="Sem 8">Semester 8</option>
+            </select>
+          </div>
+        </div>
+        <p id="signup-error" class="auth-error" style="display:none;"></p>
+        <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center;">Create Account ✓</button>
+      </form>
+
+      <div style="margin-top:16px; padding-top:12px; border-top:2px solid var(--border-subtle); display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <span id="auth-cloud-status" style="font-size:11px; font-weight:700; color:var(--text-secondary);">⚪ Local Device Only</span>
+        <button type="button" class="btn btn-secondary btn-sm" id="auth-cloud-btn">☁️ Cloud Sync</button>
+      </div>
+    </div>
+  </div>
+
   <div class="app">
     <!-- Sidebar Navigation -->
     <nav class="sidebar" id="sidebar">
@@ -59,6 +170,14 @@
         <button class="theme-btn" id="theme-toggle" aria-label="Toggle theme">
           <span id="theme-icon">🌙</span>
           <span class="nav-label" id="theme-label">Dark Mode</span>
+        </button>
+        <button class="theme-btn" id="sidebar-cloud-btn" aria-label="Cloud Sync" style="margin-top:6px;">
+          <span id="sidebar-cloud-icon">☁️</span>
+          <span class="nav-label" id="sidebar-cloud-label">Cloud Sync</span>
+        </button>
+        <button class="theme-btn logout-btn" id="logout-btn" aria-label="Log Out" style="margin-top:6px;">
+          <span>🚪</span>
+          <span class="nav-label">Log Out</span>
         </button>
       </div>
     </nav>
@@ -117,6 +236,12 @@
             <div id="dash-attendance-alerts" class="dash-list">
               <p class="empty-state">All subjects are above 75%</p>
             </div>
+          </div>
+        </div>
+        <div class="dash-section" style="margin-top:16px;">
+          <h3>🍕 My Eating Out Groups & Shares</h3>
+          <div id="dash-eatout-groups" class="dash-list">
+            <p class="empty-state">No eating out groups yet</p>
           </div>
         </div>
       </div>
@@ -199,7 +324,10 @@
       <div class="page" id="page-expenses">
         <div class="page-header">
           <h1>Expense Manager</h1>
-          <button class="btn btn-primary" id="add-expense-btn">+ Add Transaction</button>
+          <div class="header-actions" style="align-items:center;">
+            <select id="expense-member-filter" class="filter-select" title="View expenses for person"></select>
+            <button class="btn btn-primary" id="add-expense-btn">+ Add Transaction</button>
+          </div>
         </div>
         <div class="expense-overview">
           <div class="expense-card income-card">
@@ -330,7 +458,10 @@
             <h1>Eating Out & Split</h1>
             <p class="page-subtitle">Create food groups, invite friends & split bills equally or partially</p>
           </div>
-          <button class="btn btn-primary" id="create-eatout-group-btn">+ Create Group</button>
+          <div class="header-actions" style="align-items:center;">
+            <select id="eatout-view-as" class="filter-select" title="Preview as member"></select>
+            <button class="btn btn-primary" id="create-eatout-group-btn">+ Create Group</button>
+          </div>
         </div>
 
         <div id="eatout-groups-container" class="eatout-groups-grid">
@@ -347,9 +478,36 @@
         <div class="page-header">
           <div>
             <h1>Social & Campus Friends</h1>
-            <p class="page-subtitle">Your college circle — name, B.Tech branch, year & subsection</p>
+            <p class="page-subtitle">Send friend requests, accept invites & manage your college circle</p>
           </div>
-          <button class="btn btn-primary" id="social-add-friend-btn">+ Add Friend</button>
+          <div class="header-actions">
+            <button class="btn btn-secondary" id="social-send-request-btn">✉️ Send Request</button>
+            <button class="btn btn-primary" id="social-add-friend-btn">+ Add Friend</button>
+          </div>
+        </div>
+
+        <div class="dash-section" style="margin-bottom:20px;">
+          <h3>🔍 Find & Add People by Username</h3>
+          <p style="font-size:12px; color:var(--text-secondary); margin-bottom:10px;">Search registered students by @username or name and send a friend request (like Instagram)</p>
+          <input type="text" id="social-user-search" class="social-search-input" style="width:100%; margin-bottom:12px;" placeholder="Search @username or name...">
+          <div id="social-search-results" class="social-search-results">
+            <p class="empty-state">Type a @username to find classmates</p>
+          </div>
+        </div>
+
+        <div class="proxy-layout" style="margin-bottom:20px;">
+          <div class="dash-section">
+            <h3>📥 Incoming Friend Requests</h3>
+            <div id="incoming-requests-list" class="dash-list">
+              <p class="empty-state">No incoming friend requests</p>
+            </div>
+          </div>
+          <div class="dash-section">
+            <h3>📤 Sent Friend Requests</h3>
+            <div id="outgoing-requests-list" class="dash-list">
+              <p class="empty-state">No sent friend requests</p>
+            </div>
+          </div>
         </div>
 
         <div class="social-toolbar">
@@ -617,11 +775,23 @@
         <div class="wizard-progress-bar" id="profile-progress-bar" style="width: 33.3%"></div>
       </div>
       <form id="profile-form">
-        <!-- Step 1: Name -->
+        <!-- Step 1: Name & Photo -->
         <div class="wizard-step active" data-step="1">
+          <div class="auth-photo-row" style="margin-bottom:14px;">
+            <div class="auth-photo-preview" id="profile-photo-preview">👤</div>
+            <div>
+              <label for="profile-photo-input" class="btn btn-secondary btn-sm" style="cursor:pointer;">Change Photo</label>
+              <input type="file" id="profile-photo-input" accept="image/*" hidden>
+              <div id="profile-username-badge" class="social-ref-code" style="margin-top:6px;">@username (locked)</div>
+            </div>
+          </div>
           <div class="form-group">
-            <label for="profile-name">What's your name?</label>
+            <label for="profile-name">Your Name</label>
             <input type="text" id="profile-name" placeholder="e.g., Priyank Maan" autocomplete="name">
+          </div>
+          <div class="form-group">
+            <label for="profile-subsection">Subsection</label>
+            <input type="text" id="profile-subsection" placeholder="e.g., EE-A / Sec 1">
           </div>
           <div class="form-actions">
             <button type="button" class="btn btn-primary" id="profile-next-1">Next →</button>
@@ -774,6 +944,60 @@
           <button type="button" class="btn btn-primary" id="ocr-save-btn">Add to Timetable ✓</button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- Send Friend Request Modal -->
+  <div class="modal-overlay" id="friend-request-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>✉️ Send Friend Request</h2>
+        <button class="modal-close" data-close="friend-request-modal">&times;</button>
+      </div>
+      <form id="friend-request-form">
+        <div class="form-group">
+          <label for="req-referral-code">Friend's Referral Code</label>
+          <input type="text" id="req-referral-code" required placeholder="e.g., CH-AMAN-4821" style="text-transform:uppercase;">
+        </div>
+        <div class="form-group">
+          <label for="req-name">Friend's Name</label>
+          <input type="text" id="req-name" required placeholder="e.g., Aman Sharma">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="req-branch">B.Tech Branch</label>
+            <select id="req-branch">
+              <option value="CSE">CSE</option>
+              <option value="IT">IT</option>
+              <option value="ECE">ECE</option>
+              <option value="EE">EE</option>
+              <option value="ME">ME</option>
+              <option value="CE">CE</option>
+              <option value="AI & ML">AI & ML</option>
+              <option value="Data Science">Data Science</option>
+              <option value="Chemical">Chemical</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="req-year">Year</label>
+            <select id="req-year">
+              <option value="1st Year">1st Year</option>
+              <option value="2nd Year">2nd Year</option>
+              <option value="3rd Year">3rd Year</option>
+              <option value="4th Year">4th Year</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="req-subsection">Branch Subsection</label>
+          <input type="text" id="req-subsection" placeholder="e.g., EE-A / Sec 2">
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-secondary" data-close="friend-request-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Send Request ✉️</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -976,10 +1200,44 @@
     </div>
   </div>
 
+  <!-- Cloud Sync Modal -->
+  <div class="modal-overlay" id="cloud-sync-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>☁️ Cloud Database Sync</h2>
+        <button class="modal-close" data-close="cloud-sync-modal">&times;</button>
+      </div>
+      <p style="font-size:12px; color:var(--text-secondary); margin-bottom:14px;">
+        Connect a free <strong>Firebase Realtime Database</strong> URL to sync accounts, passwords, profile photos, attendance, timetables, friend requests & eating out splits across any device with internet.
+      </p>
+      <div style="background:var(--bg-hover); border:2px solid var(--border-color); padding:10px 12px; font-size:11px; margin-bottom:14px; line-height:1.5;">
+        <strong>Quick Setup (2 mins):</strong><br>
+        1. Go to <strong>console.firebase.google.com</strong> → Create a free project<br>
+        2. Open <strong>Build → Realtime Database → Create Database</strong> (Start in <em>Test Mode</em>)<br>
+        3. Copy the <code>https://...-rtdb.firebaseio.com</code> URL and paste it below!
+      </div>
+      <form id="cloud-sync-form">
+        <div class="form-group">
+          <label for="cloud-db-url">Firebase Realtime Database URL</label>
+          <input type="url" id="cloud-db-url" placeholder="https://your-project-default-rtdb.firebaseio.com" required>
+        </div>
+        <p id="cloud-sync-error" class="auth-error" style="display:none;"></p>
+        <div class="form-actions">
+          <button type="button" class="btn btn-danger" id="cloud-disconnect-btn" style="display:none;">Disconnect</button>
+          <div class="form-actions-right">
+            <button type="button" class="btn btn-secondary" data-close="cloud-sync-modal">Cancel</button>
+            <button type="submit" class="btn btn-primary" id="cloud-save-btn">Connect & Sync ☁️</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Toast Container -->
   <div id="toast-container"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="db.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
