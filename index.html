@@ -111,11 +111,6 @@
         <p id="signup-error" class="auth-error" style="display:none;"></p>
         <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center;">Create Account ✓</button>
       </form>
-
-      <div style="margin-top:16px; padding-top:12px; border-top:2px solid var(--border-subtle); display:flex; justify-content:space-between; align-items:center; gap:8px;">
-        <span id="auth-cloud-status" style="font-size:11px; font-weight:700; color:var(--text-secondary);">⚪ Local Device Only</span>
-        <button type="button" class="btn btn-secondary btn-sm" id="auth-cloud-btn">☁️ Cloud Sync</button>
-      </div>
     </div>
   </div>
 
@@ -170,10 +165,6 @@
         <button class="theme-btn" id="theme-toggle" aria-label="Toggle theme">
           <span id="theme-icon">🌙</span>
           <span class="nav-label" id="theme-label">Dark Mode</span>
-        </button>
-        <button class="theme-btn" id="sidebar-cloud-btn" aria-label="Cloud Sync" style="margin-top:6px;">
-          <span id="sidebar-cloud-icon">☁️</span>
-          <span class="nav-label" id="sidebar-cloud-label">Cloud Sync</span>
         </button>
         <button class="theme-btn logout-btn" id="logout-btn" aria-label="Log Out" style="margin-top:6px;">
           <span>🚪</span>
@@ -1195,39 +1186,6 @@
         <div class="form-actions">
           <button type="button" class="btn btn-secondary" data-close="eatout-split-modal">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Split ✓</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Cloud Sync Modal -->
-  <div class="modal-overlay" id="cloud-sync-modal">
-    <div class="modal">
-      <div class="modal-header">
-        <h2>☁️ Cloud Database Sync</h2>
-        <button class="modal-close" data-close="cloud-sync-modal">&times;</button>
-      </div>
-      <p style="font-size:12px; color:var(--text-secondary); margin-bottom:14px;">
-        Connect a free <strong>Firebase Realtime Database</strong> URL to sync accounts, passwords, profile photos, attendance, timetables, friend requests & eating out splits across any device with internet.
-      </p>
-      <div style="background:var(--bg-hover); border:2px solid var(--border-color); padding:10px 12px; font-size:11px; margin-bottom:14px; line-height:1.5;">
-        <strong>Quick Setup (2 mins):</strong><br>
-        1. Go to <strong>console.firebase.google.com</strong> → Create a free project<br>
-        2. Open <strong>Build → Realtime Database → Create Database</strong> (Start in <em>Test Mode</em>)<br>
-        3. Copy the <code>https://...-rtdb.firebaseio.com</code> URL and paste it below!
-      </div>
-      <form id="cloud-sync-form">
-        <div class="form-group">
-          <label for="cloud-db-url">Firebase Realtime Database URL</label>
-          <input type="url" id="cloud-db-url" placeholder="https://your-project-default-rtdb.firebaseio.com" required>
-        </div>
-        <p id="cloud-sync-error" class="auth-error" style="display:none;"></p>
-        <div class="form-actions">
-          <button type="button" class="btn btn-danger" id="cloud-disconnect-btn" style="display:none;">Disconnect</button>
-          <div class="form-actions-right">
-            <button type="button" class="btn btn-secondary" data-close="cloud-sync-modal">Cancel</button>
-            <button type="submit" class="btn btn-primary" id="cloud-save-btn">Connect & Sync ☁️</button>
-          </div>
         </div>
       </form>
     </div>

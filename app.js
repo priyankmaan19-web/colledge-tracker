@@ -3223,83 +3223,9 @@
     updateDashboard();
   }
 
-  // ========================================
-  // ===== CLOUD DATABASE SYNC UI =====
-  // ========================================
-  function updateCloudStatusUI() {
-    const url = CampusDB.getCloudUrl();
-    const authStatus = document.getElementById('auth-cloud-status');
-    const sideIcon = document.getElementById('sidebar-cloud-icon');
-    const sideLabel = document.getElementById('sidebar-cloud-label');
-    if (url) {
-      if (authStatus) { authStatus.textContent = '🟢 Cloud Sync Connected'; authStatus.style.color = 'var(--success)'; }
-      if (sideIcon) sideIcon.textContent = '🟢';
-      if (sideLabel) sideLabel.textContent = 'Cloud Synced';
-    } else {
-      if (authStatus) { authStatus.textContent = '⚪ Local Device Only'; authStatus.style.color = 'var(--text-secondary)'; }
-      if (sideIcon) sideIcon.textContent = '☁️';
-      if (sideLabel) sideLabel.textContent = 'Cloud Sync';
-    }
-  }
-
-  function openCloudSyncModal() {
-    const url = CampusDB.getCloudUrl();
-    document.getElementById('cloud-db-url').value = url;
-    document.getElementById('cloud-sync-error').style.display = 'none';
-    document.getElementById('cloud-disconnect-btn').style.display = url ? 'inline-flex' : 'none';
-    openModal('cloud-sync-modal');
-  }
-
-  document.getElementById('auth-cloud-btn').addEventListener('click', openCloudSyncModal);
-  document.getElementById('sidebar-cloud-btn').addEventListener('click', openCloudSyncModal);
-
-  document.getElementById('cloud-disconnect-btn').addEventListener('click', () => {
-    CampusDB.setCloudUrl('');
-    updateCloudStatusUI();
-    closeModal('cloud-sync-modal');
-    toast('Disconnected from cloud — using local storage', 'info');
-  });
-
-  document.getElementById('cloud-sync-form').addEventListener('submit', async e => {
-    e.preventDefault();
-    const errEl = document.getElementById('cloud-sync-error');
-    const btn = document.getElementById('cloud-save-btn');
-    errEl.style.display = 'none';
-    const rawUrl = document.getElementById('cloud-db-url').value.trim();
-
-    btn.disabled = true;
-    btn.textContent = 'Connecting...';
-    try {
-      const cleanUrl = await CampusDB.testCloudConnection(rawUrl);
-      CampusDB.setCloudUrl(cleanUrl);
-      btn.textContent = 'Syncing...';
-      await CampusDB.syncAllLocalToCloud();
-
-      allUsersCache = await CampusDB.getAll('users');
-      dbFriendRequestsCache = await CampusDB.getAll('friendRequests');
-      dbFriendshipsCache = await CampusDB.getAll('friendships');
-
-      if (currentUsername) {
-        const userRecord = await CampusDB.getOne('users', currentUsername);
-        if (userRecord) await loadUserSession(userRecord);
-      }
-
-      updateCloudStatusUI();
-      closeModal('cloud-sync-modal');
-      toast('Cloud Database connected & synced! ☁️');
-    } catch (err) {
-      errEl.textContent = err.message || 'Could not connect to database URL. Ensure Realtime Database is in Test Mode.';
-      errEl.style.display = 'block';
-    } finally {
-      btn.disabled = false;
-      btn.textContent = 'Connect & Sync ☁️';
-    }
-  });
-
   // ===== INIT =====
   (async function bootApp() {
     initTheme();
-    updateCloudStatusUI();
     try {
       await CampusDB.openDB();
       allUsersCache = await CampusDB.getAll('users');
