@@ -1963,7 +1963,36 @@ body {
   .notes-tasks-layout { grid-template-columns: 1fr; }
 }
 
+.mobile-header {
+  display: none;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  margin: -16px -16px 16px -16px;
+  background: var(--bg-sidebar);
+  color: #fff;
+  border-bottom: 2px solid var(--border-color);
+  position: sticky;
+  top: -16px;
+  z-index: 90;
+}
+.mobile-menu-btn {
+  background: var(--accent);
+  color: #fff;
+  border: 2px solid rgba(255,255,255,0.25);
+  font-size: 18px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+.mobile-logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+}
+
 @media (max-width: 768px) {
+  .mobile-header { display: flex; }
   .menu-toggle { display: block; }
 
   .sidebar {
@@ -1972,15 +2001,24 @@ body {
   }
   .sidebar.open { transform: translateX(0); box-shadow: var(--shadow-lg); }
 
-  .content { margin-left: 0; padding: 16px; }
+  .content {
+    margin-left: 0;
+    padding: 16px;
+    -webkit-overflow-scrolling: touch;
+  }
 
   .page-header h1 { font-size: 22px; }
   .dashboard-grid { grid-template-columns: 1fr 1fr; }
   .expense-overview { grid-template-columns: 1fr; }
   .subjects-container { grid-template-columns: 1fr; }
+  .eatout-groups-grid { grid-template-columns: 1fr; }
+  .social-friends-grid { grid-template-columns: 1fr; }
+  .social-search-results { grid-template-columns: 1fr; }
   .sgpa-results-bar { flex-direction: column; }
 
   .form-row { grid-template-columns: 1fr; }
+  .modal { width: 95%; padding: 18px; }
+  .auth-card { padding: 20px; }
 }
 
 @media (max-width: 480px) {

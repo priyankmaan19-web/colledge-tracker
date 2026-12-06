@@ -141,6 +141,13 @@
   document.getElementById('menu-toggle').addEventListener('click', () => {
     document.getElementById('sidebar').classList.toggle('open');
   });
+  const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+  if (mobileMenuBtn) {
+    mobileMenuBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      document.getElementById('sidebar').classList.toggle('open');
+    });
+  }
 
   // Close sidebar when clicking content on mobile
   document.getElementById('content').addEventListener('click', () => {
