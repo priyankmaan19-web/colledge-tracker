@@ -3234,7 +3234,14 @@
 
       const active = localStorage.getItem(KEYS.activeUser);
       if (active) {
-        const userRecord = await CampusDB.getOne('users', active);
+        let userRecord = await CampusDB.getOne('users', active);
+        if (!userRecord) {
+          // If account existed only in local IndexedDB before server URL fix, push local data to server
+          await CampusDB.syncAllLocalToCloud().catch(() => {});
+          userRecord = await CampusDB.getOne('users', active);
+        } else {
+          CampusDB.syncAllLocalToCloud().catch(() => {});
+        }
         if (userRecord) {
           await loadUserSession(userRecord);
           console.log('🎓 CampusHub loaded for @' + active);

@@ -5,7 +5,7 @@
   const DB_NAME = 'CampusHubDB';
   const DB_VERSION = 1;
   const CLOUD_URL_KEY = 'campushub_cloud_url';
-  const DEFAULT_CLOUD_URL = 'https://colledge-hub-default-rtdb.firebaseio.com';
+  const DEFAULT_CLOUD_URL = 'https://colledge-hub-default-rtdb.asia-southeast1.firebasedatabase.app';
   const KEY_FIELD = {
     users: 'username',
     userData: 'username',
