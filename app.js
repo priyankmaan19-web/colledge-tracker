@@ -2053,13 +2053,16 @@
 
   let currentProxyFilter = 'all';
 
-  document.getElementById('copy-referral-btn').addEventListener('click', () => {
-    const code = getMyReferralCode();
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(code).catch(() => {});
-    }
-    toast(`Referral code ${code} copied!`);
-  });
+  const copyRefBtn = document.getElementById('copy-referral-btn');
+  if (copyRefBtn) {
+    copyRefBtn.addEventListener('click', () => {
+      const code = getMyReferralCode();
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(code).catch(() => {});
+      }
+      toast(`Referral code ${code} copied!`);
+    });
+  }
 
   function openFriendModal(editId = null) {
     document.getElementById('friend-form').reset();
@@ -2079,7 +2082,8 @@
     openModal('friend-modal');
   }
 
-  document.getElementById('add-friend-btn').addEventListener('click', () => openFriendModal(null));
+  const addFriendBtnEl = document.getElementById('add-friend-btn');
+  if (addFriendBtnEl) addFriendBtnEl.addEventListener('click', () => openFriendModal(null));
   document.getElementById('social-add-friend-btn').addEventListener('click', () => openFriendModal(null));
   window.editFriend = function(id) { openFriendModal(id); };
 
@@ -2206,7 +2210,8 @@
   };
 
   function renderProxyHub() {
-    document.getElementById('my-referral-code').textContent = getMyReferralCode();
+    const refEl = document.getElementById('my-referral-code');
+    if (refEl) refEl.textContent = getMyReferralCode();
     const friends = getFriends();
     const proxies = getProxies();
 
@@ -2734,19 +2739,16 @@
     const box = document.getElementById('social-search-results');
     if (!box) return;
 
+    if (!query) {
+      box.innerHTML = '<p class="empty-state">Enter a @username above to search for a friend</p>';
+      return;
+    }
+
     const others = allUsersCache.filter(u => u.username !== currentUsername);
-    const matches = query
-      ? others.filter(u =>
-          u.username.toLowerCase().includes(query) ||
-          (u.name || '').toLowerCase().includes(query) ||
-          (u.branch || '').toLowerCase().includes(query)
-        )
-      : others;
+    const matches = others.filter(u => u.username.toLowerCase().includes(query));
 
     if (matches.length === 0) {
-      box.innerHTML = others.length === 0
-        ? '<p class="empty-state">No other registered users yet. Create another account to test search & requests!</p>'
-        : '<p class="empty-state">No users found for that @username</p>';
+      box.innerHTML = `<p class="empty-state">No account found for "@${escHtml(query)}"</p>`;
       return;
     }
 

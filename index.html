@@ -391,39 +391,29 @@
         <div class="page-header">
           <div>
             <h1>Proxy Attendance Hub</h1>
-            <p class="page-subtitle">Add friends via referral & track proxy attendance favors</p>
+            <p class="page-subtitle">Track proxy attendance favors with your friends</p>
           </div>
           <div class="header-actions">
-            <button class="btn btn-secondary" id="add-friend-btn">+ Add Friend (Referral)</button>
             <button class="btn btn-primary" id="add-proxy-btn">+ Log Proxy</button>
           </div>
         </div>
 
-        <div class="referral-banner">
-          <div class="referral-info">
-            <span class="stat-label">Your Referral Code</span>
-            <div class="referral-code-row">
-              <strong id="my-referral-code">CH-USER-0000</strong>
-              <button class="btn btn-secondary btn-sm" id="copy-referral-btn">📋 Copy Invite</button>
-            </div>
+        <div class="attendance-stats" style="margin-bottom:20px;">
+          <div class="stat-item">
+            <span class="stat-label">Friends Added</span>
+            <span class="stat-value" id="proxy-friends-count">0</span>
           </div>
-          <div class="referral-stats">
-            <div class="stat-item">
-              <span class="stat-label">Friends Added</span>
-              <span class="stat-value" id="proxy-friends-count">0</span>
-            </div>
-            <div class="stat-item">
-              <span class="stat-label">Proxies Marked</span>
-              <span class="stat-value" id="proxy-total-count">0</span>
-            </div>
+          <div class="stat-item">
+            <span class="stat-label">Proxies Marked</span>
+            <span class="stat-value" id="proxy-total-count">0</span>
           </div>
         </div>
 
         <div class="proxy-layout">
           <div class="dash-section">
-            <h3>👥 Friends (Via Referral)</h3>
+            <h3>👥 Friends</h3>
             <div id="friends-list" class="dash-list" style="max-height: 360px;">
-              <p class="empty-state">No friends added yet. Share or enter a referral code!</p>
+              <p class="empty-state">No friends added yet. Search by @username on the Social page!</p>
             </div>
           </div>
           <div class="dash-section">
@@ -478,11 +468,11 @@
         </div>
 
         <div class="dash-section" style="margin-bottom:20px;">
-          <h3>🔍 Find & Add People by Username</h3>
-          <p style="font-size:12px; color:var(--text-secondary); margin-bottom:10px;">Search registered students by @username or name and send a friend request (like Instagram)</p>
-          <input type="text" id="social-user-search" class="social-search-input" style="width:100%; margin-bottom:12px;" placeholder="Search @username or name...">
+          <h3>🔍 Find & Add Friend by @username</h3>
+          <p style="font-size:12px; color:var(--text-secondary); margin-bottom:10px;">Enter a friend's exact @username to find their account and send a friend request</p>
+          <input type="text" id="social-user-search" class="social-search-input" style="width:100%; margin-bottom:12px;" placeholder="Enter @username to search...">
           <div id="social-search-results" class="social-search-results">
-            <p class="empty-state">Type a @username to find classmates</p>
+            <p class="empty-state">Enter a @username above to search for a friend</p>
           </div>
         </div>
 
@@ -1121,15 +1111,15 @@
           <input type="text" id="eatout-group-creator" required placeholder="Your name">
         </div>
         <div class="form-group">
-          <label>Invite Referral Friends</label>
+          <label>Invite Friends</label>
           <div id="eatout-invite-friends" class="invite-chips-box">
-            <p class="empty-state" style="padding:8px;">No referral friends yet</p>
+            <p class="empty-state" style="padding:6px;">No friends yet</p>
           </div>
         </div>
         <div class="form-group">
-          <label>Add Guest / Invite by Name or Referral Code</label>
+          <label>Add Guest / Invite by @username or Name</label>
           <div style="display:flex; gap:8px;">
-            <input type="text" id="eatout-extra-member" placeholder="Name or Referral Code (e.g. Riya)">
+            <input type="text" id="eatout-extra-member" placeholder="@username or Name (e.g. Riya)">
             <button type="button" class="btn btn-secondary btn-sm" id="eatout-add-member-btn">+ Invite</button>
           </div>
           <div id="eatout-extra-members-list" class="extra-members-tags"></div>
