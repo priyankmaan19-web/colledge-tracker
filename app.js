@@ -2318,16 +2318,32 @@
 
     const inviteBox = document.getElementById('eatout-invite-friends');
     if (friends.length === 0) {
-      inviteBox.innerHTML = '<p class="empty-state" style="padding:6px;">No referral friends yet — add guests below</p>';
+      inviteBox.innerHTML = '<p class="empty-state" style="padding:6px; grid-column:1/-1;">No friends added yet — add friends on the Social page or invite a guest below</p>';
     } else {
       inviteBox.innerHTML = friends.map(f => {
-        const checked = existingGroup && existingGroup.members.includes(f.name) ? 'checked' : '';
+        const isSelected = existingGroup && existingGroup.members.includes(f.name);
+        const initials = (f.name || 'U').split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
+        const avatarHtml = f.photoDataUrl ? `<img src="${f.photoDataUrl}" alt="${escHtml(f.name)}">` : escHtml(initials);
+        const subText = f.username ? `@${f.username}` : (f.branch || 'Friend');
         return `
-          <label class="invite-check-chip">
-            <input type="checkbox" class="eatout-friend-cb" value="${escHtml(f.name)}" ${checked}>
-            ${escHtml(f.name)}
+          <label class="invite-friend-card ${isSelected ? 'selected' : ''}">
+            <input type="checkbox" class="eatout-friend-cb" value="${escHtml(f.name)}" ${isSelected ? 'checked' : ''}>
+            <div class="invite-friend-avatar">${avatarHtml}</div>
+            <div class="invite-friend-meta">
+              <strong>${escHtml(f.name)}</strong>
+              <span>${escHtml(subText)}</span>
+            </div>
+            <span class="invite-check-badge">${isSelected ? '✓' : '+'}</span>
           </label>`;
       }).join('');
+
+      inviteBox.querySelectorAll('.eatout-friend-cb').forEach(cb => {
+        cb.addEventListener('change', function() {
+          const card = this.closest('.invite-friend-card');
+          card.classList.toggle('selected', this.checked);
+          card.querySelector('.invite-check-badge').textContent = this.checked ? '✓' : '+';
+        });
+      });
     }
     renderExtraMembersTags();
     openModal('eatout-group-modal');
