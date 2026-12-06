@@ -3167,7 +3167,12 @@
       return;
     }
 
-    const userRecord = await CampusDB.getOne('users', username);
+    let userRecord = await CampusDB.getOne('users', username);
+    if (!userRecord) {
+      // Fallback: if username was edited in Firebase Console, match by userRecord.username
+      const allUsers = await CampusDB.getAll('users');
+      userRecord = allUsers.find(u => u && u.username && u.username.toLowerCase() === username) || null;
+    }
     if (!userRecord) {
       errEl.textContent = `No account found for @${username}.`;
       errEl.style.display = 'block';
