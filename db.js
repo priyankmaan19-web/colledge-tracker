@@ -3,7 +3,7 @@
   'use strict';
 
   const DB_NAME = 'CampusHubDB';
-  const DB_VERSION = 2;
+  const DB_VERSION = 3;
   const CLOUD_URL_KEY = 'campushub_cloud_url';
   const DEFAULT_CLOUD_URL = 'https://colledge-hub-default-rtdb.asia-southeast1.firebasedatabase.app';
   const KEY_FIELD = {
@@ -13,6 +13,7 @@
     friendships: 'id',
     eatoutGroups: 'id',
     branchTimetables: 'branch',
+    classResources: 'id',
   };
   let dbInstance = null;
 
@@ -66,6 +67,9 @@
         }
         if (!db.objectStoreNames.contains('branchTimetables')) {
           db.createObjectStore('branchTimetables', { keyPath: 'branch' });
+        }
+        if (!db.objectStoreNames.contains('classResources')) {
+          db.createObjectStore('classResources', { keyPath: 'id' });
         }
       };
       req.onsuccess = e => {

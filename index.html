@@ -143,6 +143,9 @@
         <li class="nav-item" data-page="social">
           <span class="nav-icon">🌐</span><span class="nav-label">Social</span>
         </li>
+        <li class="nav-item" id="nav-manage-crs" data-page="manage-crs" style="display:none;">
+          <span class="nav-icon">👑</span><span class="nav-label">Manage CRs</span>
+        </li>
       </ul>
       <div class="sidebar-footer">
         <div class="profile-mini" id="profile-mini" title="Edit Profile">
@@ -363,10 +366,23 @@
       <!-- ============ NOTES & TASKS ============ -->
       <div class="page" id="page-notes">
         <div class="page-header">
-          <h1>Notes & Tasks</h1>
+          <div>
+            <h1>Notes & Tasks</h1>
+            <p class="page-subtitle" id="notes-role-subtitle">Class resources are read-only for students • Only Batch CRs & Admin can upload</p>
+          </div>
           <div class="header-actions">
+            <button class="btn btn-primary" id="add-resource-btn" style="display:none;">+ Upload Resource (CR)</button>
             <button class="btn btn-secondary" id="add-note-btn">+ Note</button>
             <button class="btn btn-primary" id="add-task-btn">+ Task</button>
+          </div>
+        </div>
+        <div class="dash-section" style="margin-bottom:20px;">
+          <div class="section-header" style="margin-bottom:10px;">
+            <h3>📚 Class Resources (Documents, Links & Media)</h3>
+            <span class="creator-tag" id="class-resources-badge">Read-Only</span>
+          </div>
+          <div id="class-resources-list" class="social-friends-grid">
+            <p class="empty-state">No class resources uploaded by your CR yet</p>
           </div>
         </div>
         <div class="notes-tasks-layout">
@@ -519,6 +535,22 @@
             <p>No friends added yet</p>
             <p class="empty-hint">Click "+ Add Friend" to add classmates with their branch, year & subsection</p>
           </div>
+        </div>
+      </div>
+
+      <!-- ============ ADMIN: MANAGE CRs ============ -->
+      <div class="page" id="page-manage-crs">
+        <div class="page-header">
+          <div>
+            <h1>👑 Manage Batch CRs</h1>
+            <p class="page-subtitle">Assign or remove Class Representative (CR) permissions for any student</p>
+          </div>
+        </div>
+        <div class="social-toolbar">
+          <input type="text" id="cr-search-input" class="social-search-input" placeholder="Search student by @username, name, or branch...">
+        </div>
+        <div id="manage-crs-list" class="social-friends-grid">
+          <p class="empty-state">No students registered yet</p>
         </div>
       </div>
     </main>
@@ -1181,6 +1213,59 @@
         <div class="form-actions">
           <button type="button" class="btn btn-secondary" data-close="eatout-split-modal">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Split ✓</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- CR Upload Class Resource Modal -->
+  <div class="modal-overlay" id="resource-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>📚 Upload Class Resource (CR)</h2>
+        <button class="modal-close" data-close="resource-modal">&times;</button>
+      </div>
+      <form id="resource-form">
+        <div class="form-group">
+          <label for="res-title">Resource Title</label>
+          <input type="text" id="res-title" required placeholder="e.g., Unit 1 Physics Notes / Lab Manual">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="res-type">Resource Type</label>
+            <select id="res-type">
+              <option value="Link">🔗 Link / Drive</option>
+              <option value="Document">📄 Document</option>
+              <option value="Media">🖼️ Media / Image</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="res-branch">Target Branch</label>
+            <select id="res-branch">
+              <option value="CSE">CSE</option>
+              <option value="IT">IT</option>
+              <option value="ECE">ECE</option>
+              <option value="EE">EE</option>
+              <option value="ME">ME</option>
+              <option value="CE">CE</option>
+              <option value="AI & ML">AI & ML</option>
+              <option value="Data Science">Data Science</option>
+              <option value="Chemical">Chemical</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="res-url">Document / Link URL</label>
+          <input type="url" id="res-url" placeholder="https://drive.google.com/...">
+        </div>
+        <div class="form-group">
+          <label for="res-media-file">Or Upload Image / Media (Optional)</label>
+          <input type="file" id="res-media-file" accept="image/*">
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-secondary" data-close="resource-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Publish to Class ✓</button>
         </div>
       </form>
     </div>

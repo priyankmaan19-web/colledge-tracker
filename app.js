@@ -28,6 +28,7 @@
   let allUsersCache = [];
   let dbFriendRequestsCache = [];
   let dbFriendshipsCache = [];
+  let classResourcesCache = [];
 
   function syncUserDataToDB() {
     if (!currentUsername || !window.CampusDB) return;
@@ -3238,6 +3239,10 @@
     allUsersCache = await CampusDB.getAll('users');
     dbFriendRequestsCache = await CampusDB.getAll('friendRequests');
     dbFriendshipsCache = await CampusDB.getAll('friendships');
+    classResourcesCache = await CampusDB.getAll('classResources');
+
+    const navCrEl = document.getElementById('nav-manage-crs');
+    if (navCrEl) navCrEl.style.display = isAdminUser() ? 'flex' : 'none';
 
     const adminBar = document.getElementById('admin-timetable-bar');
     if (adminBar) {
@@ -3258,6 +3263,8 @@
     renderSemesters();
     syncEatoutExpenses();
     renderNotes();
+    renderClassResources();
+    renderManageCRs();
     renderTasks();
     renderProxyHub();
     renderEatoutGroups();
@@ -3319,6 +3326,164 @@
       }
     } catch {}
   }
+
+  // ========================================
+  // ===== CLASS RESOURCES (CR) & MANAGE CRs =====
+  // ========================================
+  function canManageClassResources() {
+    const p = getProfile();
+    return isAdminUser() || (p && p.role === 'cr');
+  }
+
+  const addResBtn = document.getElementById('add-resource-btn');
+  if (addResBtn) {
+    addResBtn.addEventListener('click', () => {
+      if (!canManageClassResources()) return;
+      document.getElementById('resource-form').reset();
+      const p = getProfile();
+      if (p && p.branch) document.getElementById('res-branch').value = p.branch;
+      openModal('resource-modal');
+    });
+  }
+
+  document.getElementById('resource-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    if (!canManageClassResources()) { toast('Only Batch CRs or Admin can upload', 'error'); return; }
+    const title = document.getElementById('res-title').value.trim();
+    const type = document.getElementById('res-type').value;
+    const branch = document.getElementById('res-branch').value;
+    const url = document.getElementById('res-url').value.trim();
+    const fileInput = document.getElementById('res-media-file');
+    let mediaDataUrl = null;
+
+    if (fileInput.files && fileInput.files[0]) {
+      try {
+        mediaDataUrl = await CampusDB.resizeImageToDataUrl(fileInput.files[0], 600);
+      } catch {
+        toast('Could not read image file', 'error');
+        return;
+      }
+    }
+
+    if (!url && !mediaDataUrl) {
+      toast('Please provide a link URL or upload an image/media', 'error');
+      return;
+    }
+
+    const item = {
+      id: uid(),
+      title,
+      type,
+      branch,
+      url,
+      mediaDataUrl,
+      uploadedBy: currentUsername || 'CR',
+      createdAt: Date.now(),
+    };
+    await CampusDB.putOne('classResources', item);
+    classResourcesCache = await CampusDB.getAll('classResources');
+    closeModal('resource-modal');
+    renderClassResources();
+    toast(`Published "${title}" to ${branch}! 📚`);
+  });
+
+  window.deleteClassResource = async function(id) {
+    if (!canManageClassResources()) return;
+    if (!confirm('Remove this class resource?')) return;
+    await CampusDB.deleteOne('classResources', id);
+    classResourcesCache = await CampusDB.getAll('classResources');
+    renderClassResources();
+    toast('Resource removed');
+  };
+
+  function renderClassResources() {
+    const listEl = document.getElementById('class-resources-list');
+    const badgeEl = document.getElementById('class-resources-badge');
+    const addBtn = document.getElementById('add-resource-btn');
+    if (!listEl) return;
+
+    const canUpload = canManageClassResources();
+    if (addBtn) addBtn.style.display = canUpload ? 'inline-flex' : 'none';
+    if (badgeEl) badgeEl.textContent = canUpload ? 'CR / Admin Upload Enabled' : 'Read-Only';
+
+    const p = getProfile();
+    const myBranch = p ? p.branch : '';
+    const items = isAdminUser()
+      ? classResourcesCache
+      : classResourcesCache.filter(r => !r.branch || r.branch === myBranch);
+
+    if (items.length === 0) {
+      listEl.innerHTML = '<p class="empty-state">No class resources uploaded by your CR yet</p>';
+      return;
+    }
+
+    listEl.innerHTML = items.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).map(r => `
+      <div class="social-friend-card">
+        <div class="social-card-top">
+          <div style="min-width:0;">
+            <h3>${escHtml(r.title)}</h3>
+            <span class="social-ref-code">${escHtml(r.type)} • ${escHtml(r.branch)} • By @${escHtml(r.uploadedBy || 'cr')}</span>
+          </div>
+          ${canUpload ? `<button class="btn-icon" onclick="deleteClassResource('${r.id}')" title="Delete">🗑️</button>` : ''}
+        </div>
+        ${r.mediaDataUrl ? `<img src="${r.mediaDataUrl}" alt="${escHtml(r.title)}" style="width:100%; max-height:180px; object-fit:cover; border:2px solid var(--border-color);">` : ''}
+        ${r.url ? `<a href="${escHtml(r.url)}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm" style="justify-content:center;">Open ${escHtml(r.type)} ↗</a>` : ''}
+      </div>`).join('');
+  }
+
+  function renderManageCRs() {
+    const listEl = document.getElementById('manage-crs-list');
+    if (!listEl || !isAdminUser()) return;
+    const query = (document.getElementById('cr-search-input').value || '').trim().toLowerCase();
+    const students = allUsersCache.filter(u => u.username !== 'admin' && u.role !== 'admin');
+    const filtered = query
+      ? students.filter(u =>
+          u.username.toLowerCase().includes(query) ||
+          (u.name || '').toLowerCase().includes(query) ||
+          (u.branch || '').toLowerCase().includes(query)
+        )
+      : students;
+
+    if (filtered.length === 0) {
+      listEl.innerHTML = '<p class="empty-state">No students found</p>';
+      return;
+    }
+
+    listEl.innerHTML = filtered.map(u => {
+      const isCR = u.role === 'cr';
+      const initials = (u.name || u.username).split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
+      const avatarHtml = u.photoDataUrl ? `<img src="${u.photoDataUrl}" alt="${escHtml(u.username)}">` : escHtml(initials);
+      return `
+        <div class="social-friend-card">
+          <div class="social-card-top">
+            <div class="social-card-identity">
+              <div class="social-avatar">${avatarHtml}</div>
+              <div style="min-width:0;">
+                <h3>${escHtml(u.name)}</h3>
+                <span class="social-ref-code">@${escHtml(u.username)} • ${escHtml(u.branch || '')}</span>
+              </div>
+            </div>
+          </div>
+          <button type="button" class="btn ${isCR ? 'btn-primary' : 'btn-secondary'} btn-sm" onclick="toggleUserCR('${escHtml(u.username)}')">
+            ${isCR ? '👑 Batch CR (Click to Remove)' : 'Make Batch CR'}
+          </button>
+        </div>`;
+    }).join('');
+  }
+
+  window.toggleUserCR = async function(username) {
+    if (!isAdminUser()) return;
+    const user = await CampusDB.getOne('users', username);
+    if (!user) return;
+    user.role = user.role === 'cr' ? 'student' : 'cr';
+    await CampusDB.putOne('users', user);
+    allUsersCache = await CampusDB.getAll('users');
+    renderManageCRs();
+    toast(`@${username} is now ${user.role === 'cr' ? 'a Batch CR 👑' : 'a regular student'}`);
+  };
+
+  const crSearchEl = document.getElementById('cr-search-input');
+  if (crSearchEl) crSearchEl.addEventListener('input', renderManageCRs);
 
   // ===== INIT =====
   (async function bootApp() {
