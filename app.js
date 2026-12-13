@@ -988,31 +988,39 @@
     document.getElementById('dash-attendance-detail').textContent = subjects.length > 0 ? `${subjects.length} subjects, ${totalCls} classes` : 'No subjects added';
 
     // SGPA
-    const semesters = getSemesters();
-    if (semesters.length > 0) {
-      const lastSem = semesters[semesters.length - 1];
-      let sc = 0, sp = 0;
-      lastSem.courses.forEach(c => { sc += c.credits; sp += c.credits * c.grade; });
-      document.getElementById('dash-sgpa').textContent = sc > 0 ? (sp / sc).toFixed(2) : '--';
+    const dashSgpaEl = document.getElementById('dash-sgpa');
+    const dashCgpaEl = document.getElementById('dash-cgpa-detail');
+    if (dashSgpaEl && dashCgpaEl) {
+      const semesters = getSemesters();
+      if (semesters.length > 0) {
+        const lastSem = semesters[semesters.length - 1];
+        let sc = 0, sp = 0;
+        lastSem.courses.forEach(c => { sc += c.credits; sp += c.credits * c.grade; });
+        dashSgpaEl.textContent = sc > 0 ? (sp / sc).toFixed(2) : '--';
 
-      let tc = 0, tp = 0;
-      semesters.forEach(s => s.courses.forEach(c => { tc += c.credits; tp += c.credits * c.grade; }));
-      document.getElementById('dash-cgpa-detail').textContent = 'CGPA: ' + (tc > 0 ? (tp / tc).toFixed(2) : '--');
-    } else {
-      document.getElementById('dash-sgpa').textContent = '--';
-      document.getElementById('dash-cgpa-detail').textContent = 'CGPA: --';
+        let tc = 0, tp = 0;
+        semesters.forEach(s => s.courses.forEach(c => { tc += c.credits; tp += c.credits * c.grade; }));
+        dashCgpaEl.textContent = 'CGPA: ' + (tc > 0 ? (tp / tc).toFixed(2) : '--');
+      } else {
+        dashSgpaEl.textContent = '--';
+        dashCgpaEl.textContent = 'CGPA: --';
+      }
     }
 
     // Expenses (this month)
-    const expenses = getExpenses();
-    const thisMonth = new Date().toISOString().slice(0, 7);
-    let monthIncome = 0, monthExpense = 0;
-    expenses.filter(e => e.date && e.date.startsWith(thisMonth)).forEach(e => {
-      if (e.type === 'income') monthIncome += e.amount;
-      else monthExpense += e.amount;
-    });
-    document.getElementById('dash-balance').textContent = '₹' + (monthIncome - monthExpense).toLocaleString('en-IN');
-    document.getElementById('dash-expense-detail').textContent = `Income: ₹${monthIncome.toLocaleString('en-IN')} | Spent: ₹${monthExpense.toLocaleString('en-IN')}`;
+    const dashBalEl = document.getElementById('dash-balance');
+    const dashExpEl = document.getElementById('dash-expense-detail');
+    if (dashBalEl && dashExpEl) {
+      const expenses = getExpenses();
+      const thisMonth = new Date().toISOString().slice(0, 7);
+      let monthIncome = 0, monthExpense = 0;
+      expenses.filter(e => e.date && e.date.startsWith(thisMonth)).forEach(e => {
+        if (e.type === 'income') monthIncome += e.amount;
+        else monthExpense += e.amount;
+      });
+      dashBalEl.textContent = '₹' + (monthIncome - monthExpense).toLocaleString('en-IN');
+      dashExpEl.textContent = `Income: ₹${monthIncome.toLocaleString('en-IN')} | Spent: ₹${monthExpense.toLocaleString('en-IN')}`;
+    }
 
     // Tasks
     const tasks = getTasks();
