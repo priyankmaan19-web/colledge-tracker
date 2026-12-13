@@ -29,6 +29,7 @@
   let dbFriendRequestsCache = [];
   let dbFriendshipsCache = [];
   let classResourcesCache = [];
+  let classFoldersCache = [];
 
   function syncUserDataToDB() {
     if (!currentUsername || !window.CampusDB) return;
@@ -3240,6 +3241,7 @@
     dbFriendRequestsCache = await CampusDB.getAll('friendRequests');
     dbFriendshipsCache = await CampusDB.getAll('friendships');
     classResourcesCache = await CampusDB.getAll('classResources');
+    classFoldersCache = await CampusDB.getAll('classFolders');
 
     const navCrEl = document.getElementById('nav-manage-crs');
     if (navCrEl) navCrEl.style.display = isAdminUser() ? 'flex' : 'none';
@@ -3332,8 +3334,39 @@
   // ========================================
   function canManageClassResources() {
     const p = getProfile();
-    return isAdminUser() || (p && p.role === 'cr');
+    const liveUser = allUsersCache.find(u => u.username === currentUsername);
+    return isAdminUser() || (p && p.role === 'cr') || (liveUser && liveUser.role === 'cr');
   }
+
+  const addFolderBtn = document.getElementById('add-folder-btn');
+  if (addFolderBtn) {
+    addFolderBtn.addEventListener('click', async () => {
+      if (!canManageClassResources()) return;
+      const name = prompt('Enter Chapter / Folder name (e.g., Unit 1: Electrostatics):');
+      if (!name || !name.trim()) return;
+      const p = getProfile();
+      const folder = {
+        id: uid(),
+        name: name.trim(),
+        branch: (p && p.branch) ? p.branch : 'CSE',
+        createdBy: currentUsername || 'cr',
+        createdAt: Date.now(),
+      };
+      await CampusDB.putOne('classFolders', folder);
+      classFoldersCache = await CampusDB.getAll('classFolders');
+      renderClassResources();
+      toast(`Folder "${folder.name}" created! 📁`);
+    });
+  }
+
+  window.deleteClassFolder = async function(id) {
+    if (!canManageClassResources()) return;
+    if (!confirm('Delete this folder? (Resources inside will move to General)')) return;
+    await CampusDB.deleteOne('classFolders', id);
+    classFoldersCache = await CampusDB.getAll('classFolders');
+    renderClassResources();
+    toast('Folder deleted');
+  };
 
   const addResBtn = document.getElementById('add-resource-btn');
   if (addResBtn) {
@@ -3342,6 +3375,12 @@
       document.getElementById('resource-form').reset();
       const p = getProfile();
       if (p && p.branch) document.getElementById('res-branch').value = p.branch;
+      const folderSel = document.getElementById('res-folder');
+      const branchFolders = isAdminUser()
+        ? classFoldersCache
+        : classFoldersCache.filter(f => !f.branch || f.branch === (p ? p.branch : ''));
+      folderSel.innerHTML = '<option value="">General (No Folder)</option>' +
+        branchFolders.map(f => `<option value="${f.id}">📁 ${escHtml(f.name)}</option>`).join('');
       openModal('resource-modal');
     });
   }
@@ -3375,6 +3414,7 @@
       title,
       type,
       branch,
+      folderId: document.getElementById('res-folder').value || '',
       url,
       mediaDataUrl,
       uploadedBy: currentUsername || 'CR',
@@ -3382,6 +3422,7 @@
     };
     await CampusDB.putOne('classResources', item);
     classResourcesCache = await CampusDB.getAll('classResources');
+    classFoldersCache = await CampusDB.getAll('classFolders');
     closeModal('resource-modal');
     renderClassResources();
     toast(`Published "${title}" to ${branch}! 📚`);
@@ -3392,6 +3433,7 @@
     if (!confirm('Remove this class resource?')) return;
     await CampusDB.deleteOne('classResources', id);
     classResourcesCache = await CampusDB.getAll('classResources');
+    classFoldersCache = await CampusDB.getAll('classFolders');
     renderClassResources();
     toast('Resource removed');
   };
@@ -3400,10 +3442,12 @@
     const listEl = document.getElementById('class-resources-list');
     const badgeEl = document.getElementById('class-resources-badge');
     const addBtn = document.getElementById('add-resource-btn');
+    const folderBtn = document.getElementById('add-folder-btn');
     if (!listEl) return;
 
     const canUpload = canManageClassResources();
     if (addBtn) addBtn.style.display = canUpload ? 'inline-flex' : 'none';
+    if (folderBtn) folderBtn.style.display = canUpload ? 'inline-flex' : 'none';
     if (badgeEl) badgeEl.textContent = canUpload ? 'CR / Admin Upload Enabled' : 'Read-Only';
 
     const p = getProfile();
@@ -3411,13 +3455,16 @@
     const items = isAdminUser()
       ? classResourcesCache
       : classResourcesCache.filter(r => !r.branch || r.branch === myBranch);
+    const folders = isAdminUser()
+      ? classFoldersCache
+      : classFoldersCache.filter(f => !f.branch || f.branch === myBranch);
 
-    if (items.length === 0) {
+    if (items.length === 0 && folders.length === 0) {
       listEl.innerHTML = '<p class="empty-state">No class resources uploaded by your CR yet</p>';
       return;
     }
 
-    listEl.innerHTML = items.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).map(r => `
+    const renderResCard = r => `
       <div class="social-friend-card">
         <div class="social-card-top">
           <div style="min-width:0;">
@@ -3428,7 +3475,28 @@
         </div>
         ${r.mediaDataUrl ? `<img src="${r.mediaDataUrl}" alt="${escHtml(r.title)}" style="width:100%; max-height:180px; object-fit:cover; border:2px solid var(--border-color);">` : ''}
         ${r.url ? `<a href="${escHtml(r.url)}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm" style="justify-content:center;">Open ${escHtml(r.type)} ↗</a>` : ''}
-      </div>`).join('');
+      </div>`;
+
+    let html = '';
+    folders.forEach(f => {
+      const fItems = items.filter(r => r.folderId === f.id);
+      html += `
+        <div style="grid-column: 1 / -1; border: 2px solid var(--border-color); background: var(--bg-hover); padding: 14px;">
+          <div class="section-header" style="margin-bottom: 10px;">
+            <h4 style="font-size:15px; font-weight:800;">📁 ${escHtml(f.name)} (${fItems.length})</h4>
+            ${canUpload ? `<button class="btn-icon" onclick="deleteClassFolder('${f.id}')" title="Delete Folder">🗑️</button>` : ''}
+          </div>
+          <div class="social-friends-grid">
+            ${fItems.length > 0 ? fItems.map(renderResCard).join('') : '<p class="empty-state" style="padding:8px;">Empty folder</p>'}
+          </div>
+        </div>`;
+    });
+
+    const uncategorized = items.filter(r => !r.folderId || !folders.some(f => f.id === r.folderId));
+    if (uncategorized.length > 0) {
+      html += uncategorized.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).map(renderResCard).join('');
+    }
+    listEl.innerHTML = html;
   }
 
   function renderManageCRs() {

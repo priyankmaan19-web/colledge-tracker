@@ -371,6 +371,7 @@
             <p class="page-subtitle" id="notes-role-subtitle">Class resources are read-only for students • Only Batch CRs & Admin can upload</p>
           </div>
           <div class="header-actions">
+            <button class="btn btn-secondary" id="add-folder-btn" style="display:none;">📁 + New Folder (CR)</button>
             <button class="btn btn-primary" id="add-resource-btn" style="display:none;">+ Upload Resource (CR)</button>
             <button class="btn btn-secondary" id="add-note-btn">+ Note</button>
             <button class="btn btn-primary" id="add-task-btn">+ Task</button>
@@ -1254,6 +1255,12 @@
               <option value="Other">Other</option>
             </select>
           </div>
+        </div>
+        <div class="form-group">
+          <label for="res-folder">Chapter / Folder</label>
+          <select id="res-folder">
+            <option value="">General (No Folder)</option>
+          </select>
         </div>
         <div class="form-group">
           <label for="res-url">Document / Link URL</label>
