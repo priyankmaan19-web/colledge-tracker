@@ -1382,7 +1382,8 @@
   const photoPreview = document.getElementById('timetable-photo-preview');
   const dropzonePrompt = document.getElementById('dropzone-prompt');
 
-  document.getElementById('upload-timetable-btn').addEventListener('click', () => {
+  const uploadTtBtn = document.getElementById('upload-timetable-btn');
+  if (uploadTtBtn) uploadTtBtn.addEventListener('click', () => {
     photoInput.value = '';
     photoPreview.style.display = 'none';
     dropzonePrompt.style.display = 'block';
@@ -3215,6 +3216,7 @@
       semester: userRecord.semester,
       subsection: userRecord.subsection || '',
       photoDataUrl: userRecord.photoDataUrl || null,
+      role: userRecord.role || 'student',
     }));
     localStorage.setItem(KEYS.subjects, JSON.stringify(uData.subjects || []));
     localStorage.setItem(KEYS.timetable, JSON.stringify(uData.timetable || []));
@@ -3237,6 +3239,18 @@
     dbFriendRequestsCache = await CampusDB.getAll('friendRequests');
     dbFriendshipsCache = await CampusDB.getAll('friendships');
 
+    const adminBar = document.getElementById('admin-timetable-bar');
+    if (adminBar) {
+      if (currentUsername === 'admin' || userRecord.role === 'admin') {
+        adminBar.style.display = 'block';
+        const b = document.getElementById('admin-tt-branch').value || 'CSE';
+        await loadAdminBranchTimetable(b);
+      } else {
+        adminBar.style.display = 'none';
+        await syncStudentBranchTimetable(userRecord.branch);
+      }
+    }
+
     initTheme();
     renderProfileMini();
     renderSubjects();
@@ -3253,11 +3267,93 @@
     updateDashboard();
   }
 
+  // ========================================
+  // ===== ADMIN BRANCH TIMETABLE SYNC =====
+  // ========================================
+  function isAdminUser() {
+    const p = getProfile();
+    return currentUsername === 'admin' || (p && p.role === 'admin');
+  }
+
+  async function loadAdminBranchTimetable(branch) {
+    const rec = await CampusDB.getOne('branchTimetables', branch);
+    saveTimetable(rec && Array.isArray(rec.entries) ? rec.entries : []);
+    renderTimetable();
+    updateDashboard();
+  }
+
+  const adminBranchSelect = document.getElementById('admin-tt-branch');
+  if (adminBranchSelect) {
+    adminBranchSelect.addEventListener('change', async function() {
+      if (!isAdminUser()) return;
+      await loadAdminBranchTimetable(this.value);
+      toast(`Loaded ${this.value} timetable`);
+    });
+  }
+
+  const adminPublishBtn = document.getElementById('admin-publish-tt-btn');
+  if (adminPublishBtn) {
+    adminPublishBtn.addEventListener('click', async () => {
+      if (!isAdminUser()) return;
+      const branch = document.getElementById('admin-tt-branch').value;
+      const entries = getTimetable();
+      await CampusDB.putOne('branchTimetables', {
+        branch,
+        entries,
+        updatedAt: Date.now(),
+      });
+      toast(`Published ${entries.length} classes for ${branch} — all ${branch} students will auto-update! 👑`);
+    });
+  }
+
+  async function syncStudentBranchTimetable(branch) {
+    if (!branch || isAdminUser()) return;
+    try {
+      const rec = await CampusDB.getOne('branchTimetables', branch);
+      if (rec && Array.isArray(rec.entries) && rec.entries.length > 0) {
+        const lastSync = parseInt(localStorage.getItem('campushub_tt_sync_' + currentUsername) || '0', 10);
+        if (rec.updatedAt > lastSync || getTimetable().length === 0) {
+          saveTimetable(rec.entries);
+          localStorage.setItem('campushub_tt_sync_' + currentUsername, String(rec.updatedAt));
+        }
+      }
+    } catch {}
+  }
+
   // ===== INIT =====
   (async function bootApp() {
+    const adminBar = document.getElementById('admin-timetable-bar');
+    if (adminBar) {
+      if (currentUsername === 'admin' || userRecord.role === 'admin') {
+        adminBar.style.display = 'block';
+        const b = document.getElementById('admin-tt-branch').value || 'CSE';
+        await loadAdminBranchTimetable(b);
+      } else {
+        adminBar.style.display = 'none';
+        await syncStudentBranchTimetable(userRecord.branch);
+      }
+    }
+
     initTheme();
     try {
       await CampusDB.openDB();
+      // Ensure default admin account exists in DB
+      const existingAdmin = await CampusDB.getOne('users', 'admin');
+      if (!existingAdmin) {
+        const adminHash = await CampusDB.hashPassword('admin123');
+        await CampusDB.putOne('users', {
+          username: 'admin',
+          passwordHash: adminHash,
+          name: 'Admin',
+          branch: 'CSE',
+          year: '4th Year',
+          semester: 'Sem 8',
+          subsection: 'ADMIN',
+          role: 'admin',
+          referralCode: 'CH-ADMI-0001',
+          createdAt: Date.now(),
+        });
+      }
       allUsersCache = await CampusDB.getAll('users');
       dbFriendRequestsCache = await CampusDB.getAll('friendRequests');
       dbFriendshipsCache = await CampusDB.getAll('friendships');
