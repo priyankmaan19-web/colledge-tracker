@@ -3453,7 +3453,7 @@
           fileDataUrl = await readFileAsDataUrl(file);
           mediaDataUrl = null;
         } else {
-          mediaDataUrl = await CampusDB.resizeImageToDataUrl(file, 800);
+          mediaDataUrl = await readFileAsDataUrl(file);
           fileDataUrl = null;
         }
       } catch {
