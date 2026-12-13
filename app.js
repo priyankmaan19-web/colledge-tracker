@@ -3566,6 +3566,7 @@
       renderSubjects();
       renderTimetable();
       renderNotes();
+      renderClassResources();
       renderTasks();
       renderEatoutGroups();
       renderSocialPage();
