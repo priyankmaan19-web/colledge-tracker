@@ -3555,19 +3555,23 @@
 
   // ===== INIT =====
   (async function bootApp() {
-    const adminBar = document.getElementById('admin-timetable-bar');
-    if (adminBar) {
-      if (currentUsername === 'admin' || userRecord.role === 'admin') {
-        adminBar.style.display = 'block';
-        const b = document.getElementById('admin-tt-branch').value || 'CSE';
-        await loadAdminBranchTimetable(b);
-      } else {
-        adminBar.style.display = 'none';
-        await syncStudentBranchTimetable(userRecord.branch);
-      }
+    initTheme();
+    const active = localStorage.getItem(KEYS.activeUser);
+    const cachedProfile = getProfile();
+    if (active && cachedProfile) {
+      // Immediately stay logged in from persistent localStorage until browser data is cleared or user logs out
+      currentUsername = active;
+      document.getElementById('auth-overlay').classList.remove('show');
+      renderProfileMini();
+      renderSubjects();
+      renderTimetable();
+      renderNotes();
+      renderTasks();
+      renderEatoutGroups();
+      renderSocialPage();
+      updateDashboard();
     }
 
-    initTheme();
     try {
       await CampusDB.openDB();
       // Ensure default admin account exists in DB
@@ -3591,15 +3595,10 @@
       dbFriendRequestsCache = await CampusDB.getAll('friendRequests');
       dbFriendshipsCache = await CampusDB.getAll('friendships');
 
-      const active = localStorage.getItem(KEYS.activeUser);
       if (active) {
         let userRecord = await CampusDB.getOne('users', active);
-        if (!userRecord) {
-          // If account existed only in local IndexedDB before server URL fix, push local data to server
-          await CampusDB.syncAllLocalToCloud().catch(() => {});
-          userRecord = await CampusDB.getOne('users', active);
-        } else {
-          CampusDB.syncAllLocalToCloud().catch(() => {});
+        if (!userRecord && cachedProfile) {
+          userRecord = cachedProfile;
         }
         if (userRecord) {
           await loadUserSession(userRecord);
@@ -3609,8 +3608,9 @@
       }
     } catch (err) {
       console.error('DB init error:', err);
+      if (active && cachedProfile) return;
     }
-    // Enforce login with username & password
+    // Enforce login with username & password only when no active session exists
     document.getElementById('auth-overlay').classList.add('show');
   })();
 })();
