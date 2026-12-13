@@ -3381,6 +3381,8 @@
     addResBtn.addEventListener('click', () => {
       if (!canManageClassResources()) return;
       document.getElementById('resource-form').reset();
+      document.getElementById('res-edit-id').value = '';
+      document.getElementById('resource-modal-title').textContent = '📚 Upload Class Resource (CR)';
       const p = getProfile();
       if (p && p.branch) document.getElementById('res-branch').value = p.branch;
       const folderSel = document.getElementById('res-folder');
@@ -3392,6 +3394,27 @@
       openModal('resource-modal');
     });
   }
+
+  window.editClassResource = function(id) {
+    if (!canManageClassResources()) return;
+    const r = classResourcesCache.find(x => x.id === id);
+    if (!r) return;
+    document.getElementById('resource-form').reset();
+    document.getElementById('res-edit-id').value = r.id;
+    document.getElementById('resource-modal-title').textContent = '✏️ Edit Class Resource';
+    document.getElementById('res-title').value = r.title || '';
+    document.getElementById('res-type').value = r.type || 'PDF';
+    document.getElementById('res-branch').value = r.branch || 'CSE';
+    const p = getProfile();
+    const folderSel = document.getElementById('res-folder');
+    const branchFolders = isAdminUser()
+      ? classFoldersCache
+      : classFoldersCache.filter(f => !f.branch || f.branch === (p ? p.branch : ''));
+    folderSel.innerHTML = '<option value="">General (No Folder)</option>' +
+      branchFolders.map(f => `<option value="${f.id}">📁 ${escHtml(f.name)}</option>`).join('');
+    folderSel.value = r.folderId || '';
+    openModal('resource-modal');
+  };
 
   function readFileAsDataUrl(file) {
     return new Promise((resolve, reject) => {
@@ -3405,46 +3428,59 @@
   document.getElementById('resource-form').addEventListener('submit', async e => {
     e.preventDefault();
     if (!canManageClassResources()) { toast('Only Batch CRs or Admin can upload', 'error'); return; }
+    const editId = document.getElementById('res-edit-id').value;
+    const existing = editId ? classResourcesCache.find(x => x.id === editId) : null;
     const title = document.getElementById('res-title').value.trim();
     const type = document.getElementById('res-type').value;
     const branch = document.getElementById('res-branch').value;
+    const folderId = document.getElementById('res-folder').value || '';
     const fileInput = document.getElementById('res-media-file');
     const file = fileInput.files && fileInput.files[0];
 
-    if (!file) {
+    if (!file && !existing) {
       toast('Please select a PDF or Image file', 'error');
       return;
     }
 
-    let mediaDataUrl = null;
-    let fileDataUrl = null;
-    try {
-      if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
-        fileDataUrl = await readFileAsDataUrl(file);
-      } else {
-        mediaDataUrl = await CampusDB.resizeImageToDataUrl(file, 800);
+    let mediaDataUrl = existing ? existing.mediaDataUrl : null;
+    let fileDataUrl = existing ? existing.fileDataUrl : null;
+    let fileName = existing ? existing.fileName : '';
+
+    if (file) {
+      fileName = file.name;
+      try {
+        if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+          fileDataUrl = await readFileAsDataUrl(file);
+          mediaDataUrl = null;
+        } else {
+          mediaDataUrl = await CampusDB.resizeImageToDataUrl(file, 800);
+          fileDataUrl = null;
+        }
+      } catch {
+        toast('Could not read file', 'error');
+        return;
       }
-    } catch {
-      toast('Could not read file', 'error');
-      return;
     }
 
     const item = {
-      id: uid(),
+      id: existing ? existing.id : uid(),
       title,
       type,
       branch,
-      folderId: document.getElementById('res-folder').value || '',
-      fileName: file.name,
+      folderId,
+      fileName,
       fileDataUrl,
       mediaDataUrl,
-      uploadedBy: currentUsername || 'CR',
-      createdAt: Date.now(),
+      uploadedBy: existing ? existing.uploadedBy : (currentUsername || 'CR'),
+      createdAt: existing ? existing.createdAt : Date.now(),
     };
     await CampusDB.putOne('classResources', item);
     classResourcesCache = await CampusDB.getAll('classResources');
     classFoldersCache = await CampusDB.getAll('classFolders');
     closeModal('resource-modal');
+    renderClassResources();
+    toast(existing ? `Updated "${title}"!` : `Published "${title}" to ${branch}! 📚`);
+  });
     renderClassResources();
     toast(`Published "${title}" to ${branch}! 📚`);
   });
@@ -3459,44 +3495,56 @@
     toast('Resource removed');
   };
 
+  const resBranchFilter = document.getElementById('resources-branch-filter');
+  if (resBranchFilter) resBranchFilter.addEventListener('change', renderClassResources);
+
   function renderClassResources() {
     const listEl = document.getElementById('class-resources-list');
     const badgeEl = document.getElementById('class-resources-badge');
     const addBtn = document.getElementById('add-resource-btn');
     const folderBtn = document.getElementById('add-folder-btn');
+    const branchFilterEl = document.getElementById('resources-branch-filter');
     if (!listEl) return;
 
+    const isAdmin = isAdminUser();
     const canUpload = canManageClassResources();
     if (addBtn) addBtn.style.display = canUpload ? 'inline-flex' : 'none';
     if (folderBtn) folderBtn.style.display = canUpload ? 'inline-flex' : 'none';
+    if (branchFilterEl) branchFilterEl.style.display = isAdmin ? 'inline-block' : 'none';
     if (badgeEl) badgeEl.textContent = canUpload ? 'CR / Admin Upload Enabled' : 'Read-Only';
 
     const p = getProfile();
     const myBranch = p ? p.branch : '';
-    const items = isAdminUser()
-      ? classResourcesCache
-      : classResourcesCache.filter(r => !r.branch || r.branch === myBranch);
-    const folders = isAdminUser()
-      ? classFoldersCache
-      : classFoldersCache.filter(f => !f.branch || f.branch === myBranch);
+    const adminBranch = (isAdmin && branchFilterEl) ? branchFilterEl.value : 'all';
+
+    const items = isAdmin
+      ? (adminBranch === 'all' ? classResourcesCache : classResourcesCache.filter(r => r.branch === adminBranch))
+      : classResourcesCache.filter(r => r.branch === myBranch);
+    const folders = isAdmin
+      ? (adminBranch === 'all' ? classFoldersCache : classFoldersCache.filter(f => f.branch === adminBranch))
+      : classFoldersCache.filter(f => f.branch === myBranch);
 
     if (items.length === 0 && folders.length === 0) {
-      listEl.innerHTML = '<p class="empty-state">No class resources uploaded by your CR yet</p>';
+      listEl.innerHTML = '<p class="empty-state">No class resources uploaded yet</p>';
       return;
     }
 
-    const renderResCard = r => `
+    const renderResCard = r => {
+      const dlHref = r.fileDataUrl || r.mediaDataUrl || '';
+      const dlName = r.fileName || (r.title + (r.fileDataUrl ? '.pdf' : '.jpg'));
+      return `
       <div class="social-friend-card">
         <div class="social-card-top">
           <div style="min-width:0;">
             <h3>${escHtml(r.title)}</h3>
             <span class="social-ref-code">${escHtml(r.type)} • ${escHtml(r.branch)} • By @${escHtml(r.uploadedBy || 'cr')}</span>
+            ${r.fileName ? `<div style="font-size:11px; color:var(--text-secondary); margin-top:2px;">📎 ${escHtml(r.fileName)}</div>` : ''}
           </div>
-          ${canUpload ? `<button class="btn-icon" onclick="deleteClassResource('${r.id}')" title="Delete">🗑️</button>` : ''}
+          ${canUpload ? `<div style="display:flex; gap:4px;"><button class="btn-icon" onclick="editClassResource('${r.id}')" title="Edit">✏️</button><button class="btn-icon" onclick="deleteClassResource('${r.id}')" title="Delete">🗑️</button></div>` : ''}
         </div>
-        ${r.mediaDataUrl ? `<img src="${r.mediaDataUrl}" alt="${escHtml(r.title)}" style="width:100%; max-height:180px; object-fit:cover; border:2px solid var(--border-color);"><a href="${r.mediaDataUrl}" download="${escHtml(r.fileName || r.title + '.jpg')}" class="btn btn-secondary btn-sm" style="justify-content:center;">Download Image ↓</a>` : ''}
-        ${r.fileDataUrl ? `<a href="${r.fileDataUrl}" download="${escHtml(r.fileName || r.title + '.pdf')}" class="btn btn-secondary btn-sm" style="justify-content:center;">📄 Download PDF ↓</a>` : ''}
+        ${dlHref ? `<a href="${dlHref}" download="${escHtml(dlName)}" class="btn btn-secondary btn-sm" style="justify-content:center;">📥 Download ${escHtml(r.type)} ↓</a>` : ''}
       </div>`;
+    };
 
     let html = '';
     folders.forEach(f => {
