@@ -3393,27 +3393,39 @@
     });
   }
 
+  function readFileAsDataUrl(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(new Error('Could not read file'));
+      reader.readAsDataURL(file);
+    });
+  }
+
   document.getElementById('resource-form').addEventListener('submit', async e => {
     e.preventDefault();
     if (!canManageClassResources()) { toast('Only Batch CRs or Admin can upload', 'error'); return; }
     const title = document.getElementById('res-title').value.trim();
     const type = document.getElementById('res-type').value;
     const branch = document.getElementById('res-branch').value;
-    const url = document.getElementById('res-url').value.trim();
     const fileInput = document.getElementById('res-media-file');
-    let mediaDataUrl = null;
+    const file = fileInput.files && fileInput.files[0];
 
-    if (fileInput.files && fileInput.files[0]) {
-      try {
-        mediaDataUrl = await CampusDB.resizeImageToDataUrl(fileInput.files[0], 600);
-      } catch {
-        toast('Could not read image file', 'error');
-        return;
-      }
+    if (!file) {
+      toast('Please select a PDF or Image file', 'error');
+      return;
     }
 
-    if (!url && !mediaDataUrl) {
-      toast('Please provide a link URL or upload an image/media', 'error');
+    let mediaDataUrl = null;
+    let fileDataUrl = null;
+    try {
+      if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+        fileDataUrl = await readFileAsDataUrl(file);
+      } else {
+        mediaDataUrl = await CampusDB.resizeImageToDataUrl(file, 800);
+      }
+    } catch {
+      toast('Could not read file', 'error');
       return;
     }
 
@@ -3423,7 +3435,8 @@
       type,
       branch,
       folderId: document.getElementById('res-folder').value || '',
-      url,
+      fileName: file.name,
+      fileDataUrl,
       mediaDataUrl,
       uploadedBy: currentUsername || 'CR',
       createdAt: Date.now(),
@@ -3481,8 +3494,8 @@
           </div>
           ${canUpload ? `<button class="btn-icon" onclick="deleteClassResource('${r.id}')" title="Delete">🗑️</button>` : ''}
         </div>
-        ${r.mediaDataUrl ? `<img src="${r.mediaDataUrl}" alt="${escHtml(r.title)}" style="width:100%; max-height:180px; object-fit:cover; border:2px solid var(--border-color);">` : ''}
-        ${r.url ? `<a href="${escHtml(r.url)}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm" style="justify-content:center;">Open ${escHtml(r.type)} ↗</a>` : ''}
+        ${r.mediaDataUrl ? `<img src="${r.mediaDataUrl}" alt="${escHtml(r.title)}" style="width:100%; max-height:180px; object-fit:cover; border:2px solid var(--border-color);"><a href="${r.mediaDataUrl}" download="${escHtml(r.fileName || r.title + '.jpg')}" class="btn btn-secondary btn-sm" style="justify-content:center;">Download Image ↓</a>` : ''}
+        ${r.fileDataUrl ? `<a href="${r.fileDataUrl}" download="${escHtml(r.fileName || r.title + '.pdf')}" class="btn btn-secondary btn-sm" style="justify-content:center;">📄 Download PDF ↓</a>` : ''}
       </div>`;
 
     let html = '';

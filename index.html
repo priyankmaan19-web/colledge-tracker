@@ -1233,11 +1233,10 @@
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label for="res-type">Resource Type</label>
+            <label for="res-type">File Type</label>
             <select id="res-type">
-              <option value="Link">🔗 Link / Drive</option>
-              <option value="Document">📄 Document</option>
-              <option value="Media">🖼️ Media / Image</option>
+              <option value="PDF">📄 PDF Document</option>
+              <option value="Image">🖼️ Image</option>
             </select>
           </div>
           <div class="form-group">
@@ -1263,12 +1262,8 @@
           </select>
         </div>
         <div class="form-group">
-          <label for="res-url">Document / Link URL</label>
-          <input type="url" id="res-url" placeholder="https://drive.google.com/...">
-        </div>
-        <div class="form-group">
-          <label for="res-media-file">Or Upload Image / Media (Optional)</label>
-          <input type="file" id="res-media-file" accept="image/*">
+          <label for="res-media-file">Upload PDF or Image</label>
+          <input type="file" id="res-media-file" accept="application/pdf,image/*" required>
         </div>
         <div class="form-actions">
           <button type="button" class="btn btn-secondary" data-close="resource-modal">Cancel</button>
